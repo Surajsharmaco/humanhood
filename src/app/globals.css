@@ -1,0 +1,207 @@
+@import "tailwindcss";
+
+@theme {
+  --color-purple-primary: #A100E8;
+  --color-purple-deep: #7500B8;
+  --color-violet-electric: #B52AFF;
+  --color-dark-bg: #100D14;
+  --color-dark-surface: #19131F;
+  --color-surface-white: #FFFFFF;
+  --color-surface-offwhite: #F8F5FA;
+  --color-lavender-light: #F0E3FF;
+  --color-text-muted: #746B7B;
+  --color-border-soft: #E9E1EF;
+
+  --font-heading: var(--font-sora), "Sora", system-ui, sans-serif;
+  --font-body: var(--font-manrope), "Manrope", system-ui, sans-serif;
+  --font-accent: var(--font-dm-sans), "DM Sans", system-ui, sans-serif;
+  --font-hand: var(--font-caveat), "Caveat", cursive;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #FFFFFF;
+    color: #100D14;
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    overflow-x: hidden;
+    background-color: #FFFFFF;
+    color: #100D14;
+    font-size: 16px;
+    line-height: 1.65;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+    letter-spacing: -0.025em;
+  }
+
+  ::selection {
+    background-color: #F0E3FF;
+    color: #7500B8;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: 2px solid #A100E8;
+    outline-offset: 2px;
+  }
+}
+
+@keyframes doodleDrift {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-9px) rotate(3deg);
+  }
+}
+
+@keyframes doodleDriftReverse {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(8px) rotate(-3deg);
+  }
+}
+
+@keyframes heroFadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0px);
+  }
+}
+
+@keyframes dogRise {
+  0% {
+    opacity: 0;
+    transform: translateY(58px) scale(0.92);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.01);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0px) scale(1);
+  }
+}
+
+@keyframes cloudPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.84) translateY(14px);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.03) translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0px);
+  }
+}
+
+@keyframes cloudFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes kenBurnsSlow {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.08) translate3d(-1.5%, -1%, 0);
+  }
+  100% {
+    transform: scale(1.02) translate3d(1%, 0.5%, 0);
+  }
+}
+
+@keyframes marqueeScroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.doodle-drift {
+  animation: doodleDrift 6s ease-in-out infinite;
+}
+
+.doodle-drift-slow {
+  animation: doodleDriftReverse 8.5s ease-in-out infinite;
+}
+
+.hero-fade-up {
+  animation: heroFadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-fade-up-delay {
+  animation: heroFadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+}
+
+.dog-rise {
+  animation: dogRise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cloud-pop {
+  animation:
+    cloudPop 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both,
+    cloudFloat 4.5s ease-in-out 0.9s infinite;
+}
+
+.ken-burns {
+  animation: kenBurnsSlow 14s ease-in-out infinite alternate;
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 30s linear infinite;
+}
+
+.marquee-track:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .doodle-drift,
+  .doodle-drift-slow,
+  .hero-fade-up,
+  .hero-fade-up-delay,
+  .dog-rise,
+  .cloud-pop,
+  .ken-burns,
+  .marquee-track {
+    animation: none !important;
+  }
+
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}
