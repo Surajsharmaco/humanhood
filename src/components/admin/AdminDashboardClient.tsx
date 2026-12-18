@@ -37,6 +37,9 @@ interface DonationRow {
   campaign_slug: string;
   status: string;
   gateway_mode: string;
+  payment_method?: string;
+  utr_number?: string | null;
+  upi_id_used?: string;
   email_sent: number;
   created_at: string;
 }
@@ -101,6 +104,13 @@ interface ContentRow {
 
 interface OverviewPayload {
   admin: string;
+  upiConfig?: {
+    upiId: string;
+    merchantName: string;
+    isConfigured: boolean;
+    source: string;
+    remoteApiEnabled: boolean;
+  };
   summary: {
     totalVerifiedAmountInr: number;
     verifiedLiveAmountInr: number;
@@ -173,6 +183,11 @@ export function AdminDashboardClient({
   const [volunteerStatusFilter, setVolunteerStatusFilter] = useState<string>("all");
   const [volunteerSearch, setVolunteerSearch] = useState("");
 
+  // PayFlow Direct UPI quick config state
+  const [upiIdInput, setUpiIdInput] = useState("");
+  const [upiNameInput, setUpiNameInput] = useState("HUMANHOOD");
+  const [savingUpi, setSavingUpi] = useState(false);
+
   // New campaign state
   const [showNewCampaign, setShowNewCampaign] = useState(false);
   const [newSlug, setNewSlug] = useState("");
@@ -196,6 +211,10 @@ export function AdminDashboardClient({
       if (res.ok) {
         const json = (await res.json()) as OverviewPayload;
         setData(json);
+        if (json.upiConfig) {
+          setUpiIdInput(json.upiConfig.upiId || "");
+          setUpiNameInput(json.upiConfig.merchantName || "HUMANHOOD");
+        }
       }
     } finally {
       setLoading(false);
@@ -304,6 +323,65 @@ export function AdminDashboardClient({
     }
   }
 
+  async function saveUpiConfig(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingUpi(true);
+    try {
+      const res1 = await fetch("/api/admin/content", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contentKey: "payflow_upi_id",
+          title: "Official HUMANHOOD UPI ID (PayFlow 0% Fee)",
+          valueText: upiIdInput.trim(),
+        }),
+      });
+      if (!res1.ok) {
+        const err = (await res1.json()) as { error?: string };
+        notify(err.error || "Invalid UPI ID format.");
+        return;
+      }
+
+      await fetch("/api/admin/content", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contentKey: "payflow_merchant_name",
+          title: "UPI Payee Display Name",
+          valueText: upiNameInput.trim() || "HUMANHOOD",
+        }),
+      });
+
+      notify(
+        upiIdInput.trim()
+          ? "PayFlow Direct UPI ID saved — /donate QR is now live!"
+          : "PayFlow UPI ID cleared (switched to demo mode)."
+      );
+      fetchOverview();
+    } finally {
+      setSavingUpi(false);
+    }
+  }
+
+  async function reviewDonation(id: number, action: "approve" | "reject") {
+    const res = await fetch(`/api/admin/donations/${id}/review`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action }),
+    });
+    if (res.ok) {
+      notify(
+        action === "approve"
+          ? "Payment approved & marked Verified! Confirmation email dispatched."
+          : "Payment marked Rejected / Failed."
+      );
+      fetchOverview();
+    } else {
+      const err = (await res.json()) as { error?: string };
+      notify(err.error || "Could not update payment status.");
+    }
+  }
+
   async function updateCampaign(
     id: number,
     payload: Record<string, unknown>
@@ -366,7 +444,8 @@ export function AdminDashboardClient({
         d.donor_name.toLowerCase().includes(q) ||
         d.donor_email.toLowerCase().includes(q) ||
         d.donor_mobile.toLowerCase().includes(q) ||
-        (d.payment_id || "").toLowerCase().includes(q)
+        (d.payment_id || "").toLowerCase().includes(q) ||
+        (d.utr_number || "").toLowerCase().includes(q)
       );
     });
   }, [data, donationStatusFilter, donationSearch]);
@@ -631,6 +710,62 @@ export function AdminDashboardClient({
         {/* TAB: OVERVIEW (ALL FILLED FORMS + PAYMENTS AT A GLANCE) */}
         {data && tab === "overview" && (
           <div className="space-y-6">
+            {/* PayFlow Direct UPI Quick Setup Bar */}
+            <form
+              onSubmit={saveUpiConfig}
+              className="rounded-3xl border border-[#A100E8]/25 bg-white p-6"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F0E3FF] px-3 py-0.5 text-[11px] font-bold text-[#7500B8]">
+                    PayFlow Direct UPI · 0% Transaction Fee
+                  </span>
+                  <h2 className="mt-1.5 font-[family-name:var(--font-heading)] text-lg font-extrabold">
+                    UPI Receiver Account Settings
+                  </h2>
+                  <p className="text-xs text-[#746B7B]">
+                    {data.upiConfig?.isConfigured
+                      ? `Live QR Active on /donate -> ${data.upiConfig.upiId} (${data.upiConfig.merchantName})`
+                      : "Enter your official HUMANHOOD / Trust UPI ID (e.g. name@okaxis) to accept real 0% fee UPI donations."}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-12">
+                <div className="sm:col-span-5">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-[#746B7B]">
+                    Official UPI ID (VPA)
+                  </label>
+                  <input
+                    value={upiIdInput}
+                    onChange={(e) => setUpiIdInput(e.target.value)}
+                    placeholder="e.g. humanhood@okaxis or 98xxxxxxxx@ybl"
+                    className="mt-1 h-10 w-full rounded-xl border border-[#E9E1EF] bg-[#F8F5FA] px-3 text-sm font-mono focus:border-[#A100E8] focus:outline-none"
+                  />
+                </div>
+                <div className="sm:col-span-4">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-[#746B7B]">
+                    Payee Display Name
+                  </label>
+                  <input
+                    value={upiNameInput}
+                    onChange={(e) => setUpiNameInput(e.target.value)}
+                    placeholder="HUMANHOOD"
+                    className="mt-1 h-10 w-full rounded-xl border border-[#E9E1EF] bg-[#F8F5FA] px-3 text-sm focus:border-[#A100E8] focus:outline-none"
+                  />
+                </div>
+                <div className="flex items-end sm:col-span-3">
+                  <button
+                    type="submit"
+                    disabled={savingUpi}
+                    className="inline-flex h-10 w-full items-center justify-center rounded-xl bg-[#A100E8] px-4 text-xs font-bold text-white hover:bg-[#7500B8] disabled:opacity-60"
+                  >
+                    {savingUpi ? "Saving..." : "Save UPI Settings"}
+                  </button>
+                </div>
+              </div>
+            </form>
+
             {/* Latest Payments */}
             <div className="rounded-3xl border border-[#E9E1EF] bg-white p-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -657,15 +792,19 @@ export function AdminDashboardClient({
                         <th className="py-2.5 pr-4">Reference</th>
                         <th className="py-2.5 pr-4">Donor</th>
                         <th className="py-2.5 pr-4">Amount</th>
+                        <th className="py-2.5 pr-4">Method / UTR</th>
                         <th className="py-2.5 pr-4">Status</th>
-                        <th className="py-2.5">Date</th>
+                        <th className="py-2.5">Review</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#E9E1EF]">
                       {data.donations.slice(0, 6).map((d) => (
                         <tr key={d.id}>
                           <td className="py-2.5 pr-4 font-bold text-[#7500B8]">
-                            {d.reference}
+                            <div>{d.reference}</div>
+                            <div className="text-[11px] font-normal text-[#746B7B]">
+                              {d.created_at}
+                            </div>
                           </td>
                           <td className="py-2.5 pr-4">
                             {d.donor_name}{" "}
@@ -676,13 +815,42 @@ export function AdminDashboardClient({
                           <td className="py-2.5 pr-4 font-bold">
                             {formatInr(d.amount_inr)}
                           </td>
+                          <td className="py-2.5 pr-4 text-xs">
+                            <span className="font-semibold uppercase text-[#100D14]">
+                              {d.payment_method === "upi" ? "Direct UPI" : "Razorpay"}
+                            </span>
+                            {d.utr_number && (
+                              <div className="font-mono text-[11px] font-bold text-[#7500B8]">
+                                UTR: {d.utr_number}
+                              </div>
+                            )}
+                          </td>
                           <td className="py-2.5 pr-4">
                             <span className="rounded-full bg-[#F0E3FF] px-2.5 py-0.5 text-xs font-bold uppercase text-[#7500B8]">
                               {d.status} ({d.gateway_mode})
                             </span>
                           </td>
-                          <td className="py-2.5 text-xs text-[#746B7B]">
-                            {d.created_at}
+                          <td className="py-2.5 text-xs">
+                            {d.status === "pending" || d.status === "created" ? (
+                              <div className="flex flex-wrap gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => reviewDonation(d.id, "approve")}
+                                  className="rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700"
+                                >
+                                  Approve
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => reviewDonation(d.id, "reject")}
+                                  className="rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-[11px] font-bold text-red-700 hover:bg-red-100"
+                                >
+                                  Reject
+                                </button>
+                              </div>
+                            ) : (
+                              <span className="text-[#746B7B]">—</span>
+                            )}
                           </td>
                         </tr>
                       ))}
@@ -812,6 +980,8 @@ export function AdminDashboardClient({
                       [
                         "Reference",
                         "Order ID",
+                        "Method",
+                        "UTR Number",
                         "Payment ID",
                         "Donor Name",
                         "Email",
@@ -827,6 +997,8 @@ export function AdminDashboardClient({
                       filteredDonations.map((d) => [
                         d.reference,
                         d.order_id,
+                        d.payment_method || "razorpay",
+                        d.utr_number || "",
                         d.payment_id || "",
                         d.donor_name,
                         d.donor_email,
@@ -861,9 +1033,9 @@ export function AdminDashboardClient({
                       <th className="py-3 pr-4">Reference / IDs</th>
                       <th className="py-3 pr-4">Donor Details</th>
                       <th className="py-3 pr-4">Amount</th>
-                      <th className="py-3 pr-4">Message</th>
+                      <th className="py-3 pr-4">Method / UTR</th>
                       <th className="py-3 pr-4">Status</th>
-                      <th className="py-3">Created</th>
+                      <th className="py-3">Review / Date</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E9E1EF]">
@@ -889,6 +1061,11 @@ export function AdminDashboardClient({
                           </div>
                           <div className="text-xs text-[#746B7B]">{d.donor_email}</div>
                           <div className="text-xs text-[#746B7B]">{d.donor_mobile}</div>
+                          {d.message && (
+                            <div className="mt-1 max-w-[200px] text-[11px] italic text-[#746B7B]">
+                              &ldquo;{d.message}&rdquo;
+                            </div>
+                          )}
                         </td>
                         <td className="py-3 pr-4">
                           <div className="font-bold">{formatInr(d.amount_inr)}</div>
@@ -896,8 +1073,17 @@ export function AdminDashboardClient({
                             {d.frequency}
                           </div>
                         </td>
-                        <td className="max-w-[220px] py-3 pr-4 text-xs text-[#746B7B]">
-                          {d.message || "—"}
+                        <td className="py-3 pr-4 text-xs">
+                          <div className="font-bold uppercase text-[#100D14]">
+                            {d.payment_method === "upi" ? "Direct UPI" : "Razorpay"}
+                          </div>
+                          {d.utr_number ? (
+                            <div className="mt-0.5 font-mono text-[11px] font-bold text-[#7500B8]">
+                              UTR: {d.utr_number}
+                            </div>
+                          ) : (
+                            <span className="text-[#746B7B]">—</span>
+                          )}
                         </td>
                         <td className="py-3 pr-4">
                           <span className="rounded-full bg-[#F0E3FF] px-2.5 py-0.5 text-xs font-bold uppercase text-[#7500B8]">
@@ -908,7 +1094,25 @@ export function AdminDashboardClient({
                           </div>
                         </td>
                         <td className="py-3 text-xs text-[#746B7B]">
-                          {d.created_at}
+                          <div>{d.created_at}</div>
+                          {(d.status === "pending" || d.status === "created") && (
+                            <div className="mt-2 flex flex-wrap gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => reviewDonation(d.id, "approve")}
+                                className="rounded-full bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white hover:bg-emerald-700"
+                              >
+                                Approve UTR
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => reviewDonation(d.id, "reject")}
+                                className="rounded-full border border-red-200 bg-red-50 px-3 py-1 text-[11px] font-bold text-red-700 hover:bg-red-100"
+                              >
+                                Reject
+                              </button>
+                            </div>
+                          )}
                         </td>
                       </tr>
                     ))}

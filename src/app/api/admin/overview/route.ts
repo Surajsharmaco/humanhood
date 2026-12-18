@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth";
 import { getDb } from "@/lib/db";
+import { getPayflowUpiConfig } from "@/lib/payflow-upi";
 
 export async function GET() {
   const session = await getAdminSession();
@@ -55,8 +56,11 @@ export async function GET() {
     )
     .get() as Record<string, number | null>;
 
+  const upiConfig = getPayflowUpiConfig();
+
   return NextResponse.json({
     admin: session.email,
+    upiConfig,
     summary: {
       totalVerifiedAmountInr: Number(paymentSummary?.totalVerifiedAmountInr || 0),
       verifiedLiveAmountInr: Number(paymentSummary?.verifiedLiveAmountInr || 0),

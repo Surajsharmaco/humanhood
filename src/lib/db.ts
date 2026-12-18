@@ -53,6 +53,10 @@ function initializeSchema(db: DatabaseSync): void {
       gateway_mode TEXT NOT NULL DEFAULT 'test' CHECK(gateway_mode IN ('test', 'simulation', 'live')),
       webhook_verified INTEGER NOT NULL DEFAULT 0,
       email_sent INTEGER NOT NULL DEFAULT 0,
+      payment_method TEXT NOT NULL DEFAULT 'razorpay',
+      utr_number TEXT DEFAULT NULL,
+      upi_id_used TEXT DEFAULT '',
+      expires_at TEXT DEFAULT NULL,
       created_at TEXT NOT NULL DEFAULT (datetime('now')),
       updated_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
@@ -147,6 +151,30 @@ function initializeSchema(db: DatabaseSync): void {
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
   `);
+
+  // Safe migrations for existing databases created prior to PayFlow UPI fields
+  const donationCols = (
+    db.prepare("PRAGMA table_info(donations)").all() as Array<{ name: string }>
+  ).map((c) => c.name);
+
+  if (!donationCols.includes("payment_method")) {
+    db.exec(
+      "ALTER TABLE donations ADD COLUMN payment_method TEXT NOT NULL DEFAULT 'razorpay';"
+    );
+  }
+  if (!donationCols.includes("utr_number")) {
+    db.exec("ALTER TABLE donations ADD COLUMN utr_number TEXT DEFAULT NULL;");
+  }
+  if (!donationCols.includes("upi_id_used")) {
+    db.exec("ALTER TABLE donations ADD COLUMN upi_id_used TEXT DEFAULT '';");
+  }
+  if (!donationCols.includes("expires_at")) {
+    db.exec("ALTER TABLE donations ADD COLUMN expires_at TEXT DEFAULT NULL;");
+  }
+
+  db.exec(
+    "CREATE UNIQUE INDEX IF NOT EXISTS idx_donations_utr_unique ON donations(utr_number) WHERE utr_number IS NOT NULL AND utr_number != '';"
+  );
 }
 
 function seedInitialData(db: DatabaseSync): void {
@@ -336,6 +364,22 @@ function seedInitialData(db: DatabaseSync): void {
       "Every contribution helps create a more compassionate world. Verified impact numbers, initiative documentation, and annual financial reports will only be published here once independently confirmed."
     );
   }
+
+  // Ensure PayFlow Direct UPI configuration keys exist in site_content
+  const ensureContent = db.prepare(`
+    INSERT OR IGNORE INTO site_content (content_key, title, value_text)
+    VALUES (?, ?, ?)
+  `);
+  ensureContent.run(
+    "payflow_upi_id",
+    "Official HUMANHOOD UPI ID (PayFlow 0% Fee)",
+    ""
+  );
+  ensureContent.run(
+    "payflow_merchant_name",
+    "UPI Payee Display Name",
+    "HUMANHOOD"
+  );
 }
 
 export interface CampaignRecord {

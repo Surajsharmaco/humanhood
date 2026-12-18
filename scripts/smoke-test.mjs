@@ -174,6 +174,84 @@ async function run() {
   assert.ok(overviewJson.contacts.length >= 1);
   assert.ok(overviewJson.newsletter.length >= 1);
   console.log("PASS admin auth & overview verified");
+
+  // 7. PayFlow Direct UPI order + QR + UTR submission + Duplicate UTR guard + Admin Approve
+  const upiOrderRes = await fetch(`${BASE}/api/donations/create-order`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      paymentMethod: "upi",
+      amountInr: 250,
+      frequency: "one-time",
+      donorName: "UPI Smoke Donor",
+      donorEmail: "upi.smoke@example.com",
+      donorMobile: "+91 9876500001",
+      consentAccepted: true,
+    }),
+  });
+  assert.equal(upiOrderRes.status, 200);
+  const upiOrder = await upiOrderRes.json();
+  assert.equal(upiOrder.paymentMethod, "upi");
+  assert.ok(upiOrder.qrDataUrl.startsWith("data:image/png;base64,"));
+  assert.ok(upiOrder.upiIntent.startsWith("upi://pay?"));
+
+  const utrRes = await fetch(`${BASE}/api/donations/submit-utr`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      reference: upiOrder.reference,
+      utr: "325411223344",
+    }),
+  });
+  assert.equal(utrRes.status, 200);
+  const utrJson = await utrRes.json();
+  assert.equal(utrJson.status, "pending");
+
+  // Verify duplicate UTR is rejected on another UPI order
+  const upiOrder2Res = await fetch(`${BASE}/api/donations/create-order`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      paymentMethod: "upi",
+      amountInr: 500,
+      frequency: "one-time",
+      donorName: "Dup UTR Tester",
+      donorEmail: "dup.utr@example.com",
+      donorMobile: "+91 9876500002",
+      consentAccepted: true,
+    }),
+  });
+  const upiOrder2 = await upiOrder2Res.json();
+  const dupUtrRes = await fetch(`${BASE}/api/donations/submit-utr`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      reference: upiOrder2.reference,
+      utr: "325411223344",
+    }),
+  });
+  assert.equal(dupUtrRes.status, 409, "Duplicate UTR across orders must return 409");
+
+  // Admin approves the pending UPI UTR payment
+  const ov2Res = await fetch(`${BASE}/api/admin/overview`, {
+    headers: { Cookie: cookiePair },
+  });
+  const ov2Json = await ov2Res.json();
+  const upiRow = ov2Json.donations.find((d) => d.reference === upiOrder.reference);
+  assert.ok(upiRow && upiRow.utr_number === "325411223344");
+
+  const approveRes = await fetch(`${BASE}/api/admin/donations/${upiRow.id}/review`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      Cookie: cookiePair,
+    },
+    body: JSON.stringify({ action: "approve" }),
+  });
+  assert.equal(approveRes.status, 200);
+  const approveJson = await approveRes.json();
+  assert.equal(approveJson.status, "verified");
+  console.log(`PASS PayFlow UPI QR + UTR + duplicate guard + admin approval (${upiOrder.reference})`);
 }
 
 run().catch((err) => {

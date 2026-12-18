@@ -7,9 +7,16 @@ import {
   createSimulationSignature,
   generateDonationReference,
 } from "@/lib/razorpay";
+import {
+  buildUpiIntent,
+  createRemotePayflowOrder,
+  generateUpiQrDataUrl,
+  getPayflowUpiConfig,
+} from "@/lib/payflow-upi";
 import { ORGANISATION_CONFIG } from "@/config/organisation";
 
 const createOrderSchema = z.object({
+  paymentMethod: z.enum(["upi", "razorpay"]).optional().default("razorpay"),
   amountInr: z
     .number()
     .int("Amount must be a whole number in INR")
@@ -55,6 +62,84 @@ export async function POST(req: NextRequest) {
 
     const data = parsed.data;
     const reference = generateDonationReference();
+    const db = getDb();
+
+    if (data.paymentMethod === "upi") {
+      const upiConfig = getPayflowUpiConfig();
+      let remoteOrderNo: string | null = null;
+      let remoteIntent: string | null = null;
+      let expiresAtIso = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+
+      if (upiConfig.remoteApiEnabled) {
+        const remote = await createRemotePayflowOrder({
+          amountInr: data.amountInr,
+          reference,
+          donorName: data.donorName,
+          donorEmail: data.donorEmail,
+        });
+        if (remote) {
+          remoteOrderNo = remote.order_no;
+          remoteIntent = remote.upi_intent || null;
+          if (remote.expires_at) expiresAtIso = remote.expires_at;
+        }
+      }
+
+      const activeUpiId = upiConfig.isConfigured
+        ? upiConfig.upiId
+        : "demo-upi-not-configured@upi";
+      const orderId = remoteOrderNo || `PF-${reference}`;
+      const mode: "live" | "simulation" =
+        upiConfig.isConfigured || remoteOrderNo ? "live" : "simulation";
+
+      const upiIntent =
+        remoteIntent ||
+        buildUpiIntent({
+          upiId: activeUpiId,
+          merchantName: upiConfig.merchantName,
+          amountInr: data.amountInr,
+          reference,
+        });
+
+      const qrDataUrl = await generateUpiQrDataUrl(upiIntent);
+
+      db.prepare(
+        `INSERT INTO donations (
+          reference, order_id, amount_inr, frequency, donor_name, donor_email,
+          donor_mobile, message, is_anonymous, consent_accepted, campaign_slug,
+          status, gateway_mode, payment_method, upi_id_used, expires_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'created', ?, 'upi', ?, ?)`
+      ).run(
+        reference,
+        orderId,
+        data.amountInr,
+        data.frequency,
+        data.donorName,
+        data.donorEmail,
+        data.donorMobile,
+        data.message,
+        data.isAnonymous ? 1 : 0,
+        1,
+        data.campaignSlug,
+        mode,
+        activeUpiId,
+        expiresAtIso
+      );
+
+      return NextResponse.json({
+        paymentMethod: "upi",
+        reference,
+        orderId,
+        amountInr: data.amountInr,
+        currency: "INR",
+        mode,
+        upiConfigured: upiConfig.isConfigured || Boolean(remoteOrderNo),
+        upiId: upiConfig.isConfigured ? upiConfig.upiId : null,
+        merchantName: upiConfig.merchantName,
+        upiIntent,
+        qrDataUrl,
+        expiresAt: expiresAtIso,
+      });
+    }
 
     const order = await createRazorpayOrder({
       amountInr: data.amountInr,
@@ -67,13 +152,12 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    const db = getDb();
     db.prepare(
       `INSERT INTO donations (
         reference, order_id, amount_inr, frequency, donor_name, donor_email,
         donor_mobile, message, is_anonymous, consent_accepted, campaign_slug,
-        status, gateway_mode
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'created', ?)`
+        status, gateway_mode, payment_method
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'created', ?, 'razorpay')`
     ).run(
       reference,
       order.orderId,
