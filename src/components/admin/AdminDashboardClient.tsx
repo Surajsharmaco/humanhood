@@ -418,7 +418,7 @@ export function AdminDashboardClient({
                 required
                 value={loginEmail}
                 onChange={(e) => setLoginEmail(e.target.value)}
-                placeholder="admin@humanhood.org.example"
+                placeholder="help.humanhood@gmail.com"
                 className="mt-1.5 h-11 w-full rounded-xl border border-white/15 bg-[#100D14] px-3.5 text-sm text-white focus:border-[#B52AFF] focus:outline-none"
               />
             </div>

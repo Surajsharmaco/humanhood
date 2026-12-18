@@ -19,7 +19,7 @@ export interface AdminSessionPayload {
 
 export function verifyAdminCredentials(email: string, password: string): boolean {
   const configuredEmail = (
-    process.env.ADMIN_EMAIL || "admin@humanhood.org.example"
+    process.env.ADMIN_EMAIL || "help.humanhood@gmail.com"
   )
     .trim()
     .toLowerCase();

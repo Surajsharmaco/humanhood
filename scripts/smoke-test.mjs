@@ -155,7 +155,7 @@ async function run() {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      email: process.env.ADMIN_EMAIL || "admin@humanhood.org.example",
+      email: process.env.ADMIN_EMAIL || "help.humanhood@gmail.com",
       password: process.env.ADMIN_PASSWORD || "humanhood-dev-admin",
     }),
   });
