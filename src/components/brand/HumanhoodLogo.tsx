@@ -9,8 +9,7 @@ interface HumanhoodLogoProps {
 }
 
 /**
- * Primary HUMANHOOD brand mark: white typography set inside a vibrant purple
- * circular badge (#A100E8), paired with a bold Sora wordmark.
+ * Primary HUMANHOOD brand wordmark in bold Sora typography.
  */
 export function HumanhoodLogo({
   variant = "dark",
@@ -18,71 +17,25 @@ export function HumanhoodLogo({
   showTagline = false,
   className,
 }: HumanhoodLogoProps) {
-  const badgeDims =
-    size === "sm" ? "h-9 w-9" : size === "lg" ? "h-12 w-12" : "h-10 w-10";
-
   const wordmarkClass =
     size === "sm"
-      ? "text-[17px]"
+      ? "text-[18px]"
       : size === "lg"
-        ? "text-[22px]"
-        : "text-[19px]";
+        ? "text-[24px]"
+        : "text-[20px]";
 
   const textColor =
-    variant === "light" ? "text-white" : "text-[#100D14]";
+    variant === "light"
+      ? "text-white"
+      : variant === "purple"
+        ? "text-[#A100E8]"
+        : "text-[#100D14]";
 
   const subColor =
     variant === "light" ? "text-white/75" : "text-[#746B7B]";
 
   return (
-    <span className={cn("inline-flex items-center gap-3 select-none", className)}>
-      <span
-        className={cn(
-          "relative inline-flex shrink-0 items-center justify-center rounded-full shadow-sm",
-          badgeDims,
-          variant === "purple" ? "bg-white text-[#A100E8]" : "bg-[#A100E8] text-white"
-        )}
-        aria-hidden="true"
-      >
-        <svg
-          viewBox="0 0 64 64"
-          className="h-full w-full p-1.5"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <text
-            x="32"
-            y="25.5"
-            textAnchor="middle"
-            fill="currentColor"
-            fontFamily="var(--font-sora), Sora, sans-serif"
-            fontWeight="800"
-            fontSize="10.2"
-            letterSpacing="0.8"
-          >
-            HUMAN
-          </text>
-          <text
-            x="32"
-            y="38.5"
-            textAnchor="middle"
-            fill="currentColor"
-            fontFamily="var(--font-sora), Sora, sans-serif"
-            fontWeight="800"
-            fontSize="10.2"
-            letterSpacing="1.2"
-          >
-            HOOD
-          </text>
-          <path
-            d="M21 45.5C25 49.5 39 49.5 43 45.5"
-            stroke="currentColor"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            opacity="0.9"
-          />
-        </svg>
-      </span>
+    <span className={cn("inline-flex items-center select-none", className)}>
       <span className="flex flex-col leading-none">
         <span
           className={cn(
