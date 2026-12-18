@@ -5,7 +5,10 @@ import path from "node:path";
 let dbInstance: DatabaseSync | null = null;
 
 function resolveDbPath(): string {
-  const configured = process.env.DATABASE_PATH || "./data/humanhood.db";
+  const defaultPath = process.env.VERCEL
+    ? "/tmp/humanhood.db"
+    : "./data/humanhood.db";
+  const configured = process.env.DATABASE_PATH || defaultPath;
   return path.isAbsolute(configured)
     ? configured
     : path.resolve(process.cwd(), configured);

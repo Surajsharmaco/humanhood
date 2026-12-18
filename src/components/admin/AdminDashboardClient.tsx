@@ -1,10 +1,13 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   CheckCircle2,
+  Download,
   Heart,
+  IndianRupee,
+  LayoutDashboard,
   Loader2,
   Lock,
   LogOut,
@@ -12,6 +15,7 @@ import {
   MessageSquare,
   Plus,
   RefreshCw,
+  Search,
   Shield,
   Users,
 } from "lucide-react";
@@ -28,7 +32,9 @@ interface DonationRow {
   donor_name: string;
   donor_email: string;
   donor_mobile: string;
+  message: string;
   is_anonymous: number;
+  campaign_slug: string;
   status: string;
   gateway_mode: string;
   email_sent: number;
@@ -45,6 +51,7 @@ interface VolunteerRow {
   age: number;
   occupation: string;
   interests_json: string;
+  skills: string;
   availability: string;
   motivation: string;
   status: string;
@@ -94,6 +101,14 @@ interface ContentRow {
 
 interface OverviewPayload {
   admin: string;
+  summary: {
+    totalVerifiedAmountInr: number;
+    verifiedLiveAmountInr: number;
+    verifiedTestAmountInr: number;
+    verifiedCount: number;
+    pendingCount: number;
+    failedCount: number;
+  };
   donations: DonationRow[];
   volunteers: VolunteerRow[];
   campaigns: CampaignRow[];
@@ -112,12 +127,29 @@ interface OverviewPayload {
 }
 
 type AdminTab =
+  | "overview"
   | "donations"
   | "volunteers"
-  | "campaigns"
   | "contacts"
+  | "campaigns"
   | "metrics"
   | "content";
+
+function exportCsv(filename: string, headers: string[], rows: Array<Array<string | number>>) {
+  const escapeCell = (val: string | number) =>
+    `"${String(val ?? "").replaceAll('"', '""')}"`;
+  const csv = [
+    headers.map(escapeCell).join(","),
+    ...rows.map((r) => r.map(escapeCell).join(",")),
+  ].join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 export function AdminDashboardClient({
   initialAdminEmail,
@@ -130,10 +162,16 @@ export function AdminDashboardClient({
   const [loginError, setLoginError] = useState<string | null>(null);
   const [loggingIn, setLoggingIn] = useState(false);
 
-  const [tab, setTab] = useState<AdminTab>("donations");
+  const [tab, setTab] = useState<AdminTab>("overview");
   const [data, setData] = useState<OverviewPayload | null>(null);
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+
+  // Filters
+  const [donationStatusFilter, setDonationStatusFilter] = useState<string>("all");
+  const [donationSearch, setDonationSearch] = useState("");
+  const [volunteerStatusFilter, setVolunteerStatusFilter] = useState<string>("all");
+  const [volunteerSearch, setVolunteerSearch] = useState("");
 
   // New campaign state
   const [showNewCampaign, setShowNewCampaign] = useState(false);
@@ -315,6 +353,41 @@ export function AdminDashboardClient({
     }
   }
 
+  const filteredDonations = useMemo(() => {
+    if (!data) return [];
+    const q = donationSearch.trim().toLowerCase();
+    return data.donations.filter((d) => {
+      if (donationStatusFilter !== "all" && d.status !== donationStatusFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        d.reference.toLowerCase().includes(q) ||
+        d.donor_name.toLowerCase().includes(q) ||
+        d.donor_email.toLowerCase().includes(q) ||
+        d.donor_mobile.toLowerCase().includes(q) ||
+        (d.payment_id || "").toLowerCase().includes(q)
+      );
+    });
+  }, [data, donationStatusFilter, donationSearch]);
+
+  const filteredVolunteers = useMemo(() => {
+    if (!data) return [];
+    const q = volunteerSearch.trim().toLowerCase();
+    return data.volunteers.filter((v) => {
+      if (volunteerStatusFilter !== "all" && v.status !== volunteerStatusFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        v.application_ref.toLowerCase().includes(q) ||
+        v.full_name.toLowerCase().includes(q) ||
+        v.email.toLowerCase().includes(q) ||
+        v.city.toLowerCase().includes(q)
+      );
+    });
+  }, [data, volunteerStatusFilter, volunteerSearch]);
+
   if (!adminEmail) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#100D14] px-4 py-12">
@@ -327,8 +400,8 @@ export function AdminDashboardClient({
             HUMANHOOD Admin Portal
           </h1>
           <p className="mt-1.5 text-sm text-white/65">
-            Sign in with authorised administrator credentials configured in your
-            environment.
+            Sign in to view all filled volunteer, contact, newsletter, and
+            donation payment records.
           </p>
 
           <form onSubmit={handleLogin} className="mt-6 space-y-4">
@@ -409,7 +482,7 @@ export function AdminDashboardClient({
             </span>
           </div>
 
-          <div className="flex items-center gap-3 text-xs">
+          <div className="flex flex-wrap items-center gap-2.5 text-xs">
             <span className="text-white/70">{adminEmail}</span>
             <Link
               href="/"
@@ -448,49 +521,74 @@ export function AdminDashboardClient({
           </div>
         )}
 
-        {/* Summary Counters */}
+        {/* Payments & Forms KPI Strip */}
         {data && (
-          <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-5">
-            {[
-              {
-                label: "Donations Logged",
-                val: data.donations.length,
-                icon: Heart,
-              },
-              {
-                label: "Volunteer Apps",
-                val: data.volunteers.length,
-                icon: Users,
-              },
-              {
-                label: "Campaigns",
-                val: data.campaigns.length,
-                icon: Shield,
-              },
-              {
-                label: "Messages",
-                val: data.contacts.length,
-                icon: MessageSquare,
-              },
-              {
-                label: "Subscribers",
-                val: data.newsletter.length,
-                icon: Mail,
-              },
-            ].map((stat) => (
-              <div
-                key={stat.label}
-                className="rounded-2xl border border-[#E9E1EF] bg-white p-5"
-              >
-                <div className="flex items-center justify-between text-xs font-bold text-[#746B7B]">
-                  <span>{stat.label}</span>
-                  <stat.icon className="h-4 w-4 text-[#A100E8]" />
-                </div>
-                <p className="mt-2 font-[family-name:var(--font-heading)] text-2xl font-extrabold">
-                  {stat.val}
-                </p>
+          <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="rounded-2xl border border-[#A100E8]/30 bg-gradient-to-br from-[#7500B8] to-[#A100E8] p-5 text-white shadow-sm">
+              <div className="flex items-center justify-between text-xs font-bold text-[#F0E3FF]">
+                <span>Verified Payments Received</span>
+                <IndianRupee className="h-4 w-4" />
               </div>
-            ))}
+              <p className="mt-2 font-[family-name:var(--font-heading)] text-2xl font-extrabold">
+                {formatInr(data.summary.totalVerifiedAmountInr)}
+              </p>
+              <p className="mt-1 text-[11px] text-white/80">
+                Live: {formatInr(data.summary.verifiedLiveAmountInr)} · Test/Sim:{" "}
+                {formatInr(data.summary.verifiedTestAmountInr)}
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-[#E9E1EF] bg-white p-5">
+              <div className="flex items-center justify-between text-xs font-bold text-[#746B7B]">
+                <span>Donation Orders</span>
+                <Heart className="h-4 w-4 text-[#A100E8]" />
+              </div>
+              <p className="mt-2 font-[family-name:var(--font-heading)] text-2xl font-extrabold">
+                {data.donations.length}
+              </p>
+              <p className="mt-1 text-[11px] text-[#746B7B]">
+                {data.summary.verifiedCount} verified · {data.summary.pendingCount} pending · {data.summary.failedCount} failed
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-[#E9E1EF] bg-white p-5">
+              <div className="flex items-center justify-between text-xs font-bold text-[#746B7B]">
+                <span>Volunteer Forms</span>
+                <Users className="h-4 w-4 text-[#A100E8]" />
+              </div>
+              <p className="mt-2 font-[family-name:var(--font-heading)] text-2xl font-extrabold">
+                {data.volunteers.length}
+              </p>
+              <p className="mt-1 text-[11px] text-[#746B7B]">
+                {data.volunteers.filter((v) => v.status === "submitted").length} new awaiting review
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-[#E9E1EF] bg-white p-5">
+              <div className="flex items-center justify-between text-xs font-bold text-[#746B7B]">
+                <span>Contact Forms</span>
+                <MessageSquare className="h-4 w-4 text-[#A100E8]" />
+              </div>
+              <p className="mt-2 font-[family-name:var(--font-heading)] text-2xl font-extrabold">
+                {data.contacts.length}
+              </p>
+              <p className="mt-1 text-[11px] text-[#746B7B]">
+                {data.contacts.filter((c) => c.status === "new").length} unread enquiries
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-[#E9E1EF] bg-white p-5">
+              <div className="flex items-center justify-between text-xs font-bold text-[#746B7B]">
+                <span>Newsletter Signups</span>
+                <Mail className="h-4 w-4 text-[#A100E8]" />
+              </div>
+              <p className="mt-2 font-[family-name:var(--font-heading)] text-2xl font-extrabold">
+                {data.newsletter.length}
+              </p>
+              <p className="mt-1 text-[11px] text-[#746B7B]">
+                {data.newsletter.filter((n) => n.status === "subscribed").length} active subscribers
+              </p>
+            </div>
           </div>
         )}
 
@@ -498,12 +596,13 @@ export function AdminDashboardClient({
         <div className="mb-6 flex flex-wrap gap-2">
           {(
             [
-              ["donations", "Donations"],
-              ["volunteers", "Volunteers"],
+              ["overview", "All Forms & Payments"],
+              ["donations", "Payments Received"],
+              ["volunteers", "Volunteer Forms"],
+              ["contacts", "Contact & Newsletter"],
               ["campaigns", "Campaigns"],
-              ["contacts", "Contacts & Newsletter"],
               ["metrics", "Impact Metrics"],
-              ["content", "Website Content & Emails"],
+              ["content", "Website Copy & Emails"],
             ] as const
           ).map(([key, label]) => (
             <button
@@ -511,13 +610,14 @@ export function AdminDashboardClient({
               type="button"
               onClick={() => setTab(key)}
               className={cn(
-                "rounded-full border px-4 py-2 text-xs font-bold transition-colors sm:text-sm",
+                "inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-bold transition-colors sm:text-sm",
                 tab === key
                   ? "border-[#A100E8] bg-[#A100E8] text-white"
                   : "border-[#E9E1EF] bg-white text-[#100D14] hover:border-[#A100E8]"
               )}
             >
-              {label}
+              {key === "overview" && <LayoutDashboard className="h-3.5 w-3.5" />}
+              <span>{label}</span>
             </button>
           ))}
         </div>
@@ -528,63 +628,293 @@ export function AdminDashboardClient({
           </div>
         ) : null}
 
-        {/* TAB: DONATIONS */}
+        {/* TAB: OVERVIEW (ALL FILLED FORMS + PAYMENTS AT A GLANCE) */}
+        {data && tab === "overview" && (
+          <div className="space-y-6">
+            {/* Latest Payments */}
+            <div className="rounded-3xl border border-[#E9E1EF] bg-white p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="font-[family-name:var(--font-heading)] text-lg font-extrabold">
+                  Recent Payments &amp; Donation Forms
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setTab("donations")}
+                  className="text-xs font-bold text-[#7500B8] hover:underline"
+                >
+                  View all {data.donations.length} records →
+                </button>
+              </div>
+              {data.donations.length === 0 ? (
+                <p className="mt-3 text-sm text-[#746B7B]">
+                  No donation orders recorded yet.
+                </p>
+              ) : (
+                <div className="mt-4 overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead className="border-b border-[#E9E1EF] text-xs uppercase text-[#746B7B]">
+                      <tr>
+                        <th className="py-2.5 pr-4">Reference</th>
+                        <th className="py-2.5 pr-4">Donor</th>
+                        <th className="py-2.5 pr-4">Amount</th>
+                        <th className="py-2.5 pr-4">Status</th>
+                        <th className="py-2.5">Date</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E9E1EF]">
+                      {data.donations.slice(0, 6).map((d) => (
+                        <tr key={d.id}>
+                          <td className="py-2.5 pr-4 font-bold text-[#7500B8]">
+                            {d.reference}
+                          </td>
+                          <td className="py-2.5 pr-4">
+                            {d.donor_name}{" "}
+                            <span className="text-xs text-[#746B7B]">
+                              ({d.donor_email})
+                            </span>
+                          </td>
+                          <td className="py-2.5 pr-4 font-bold">
+                            {formatInr(d.amount_inr)}
+                          </td>
+                          <td className="py-2.5 pr-4">
+                            <span className="rounded-full bg-[#F0E3FF] px-2.5 py-0.5 text-xs font-bold uppercase text-[#7500B8]">
+                              {d.status} ({d.gateway_mode})
+                            </span>
+                          </td>
+                          <td className="py-2.5 text-xs text-[#746B7B]">
+                            {d.created_at}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+              {/* Latest Volunteer Forms */}
+              <div className="rounded-3xl border border-[#E9E1EF] bg-white p-6">
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="font-[family-name:var(--font-heading)] text-lg font-extrabold">
+                    Recent Volunteer Applications
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setTab("volunteers")}
+                    className="text-xs font-bold text-[#7500B8] hover:underline"
+                  >
+                    Manage all →
+                  </button>
+                </div>
+                {data.volunteers.length === 0 ? (
+                  <p className="mt-3 text-sm text-[#746B7B]">
+                    No volunteer forms submitted yet.
+                  </p>
+                ) : (
+                  <ul className="mt-4 divide-y divide-[#E9E1EF] text-sm">
+                    {data.volunteers.slice(0, 5).map((v) => (
+                      <li key={v.id} className="py-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold">{v.full_name}</span>
+                          <span className="rounded-full bg-[#F0E3FF] px-2.5 py-0.5 text-[11px] font-bold uppercase text-[#7500B8]">
+                            {v.status}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-xs text-[#746B7B]">
+                          {v.city} · {v.email} · {v.mobile}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              {/* Latest Contact Forms */}
+              <div className="rounded-3xl border border-[#E9E1EF] bg-white p-6">
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="font-[family-name:var(--font-heading)] text-lg font-extrabold">
+                    Recent Contact Messages
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setTab("contacts")}
+                    className="text-xs font-bold text-[#7500B8] hover:underline"
+                  >
+                    Manage all →
+                  </button>
+                </div>
+                {data.contacts.length === 0 ? (
+                  <p className="mt-3 text-sm text-[#746B7B]">
+                    No contact messages submitted yet.
+                  </p>
+                ) : (
+                  <ul className="mt-4 divide-y divide-[#E9E1EF] text-sm">
+                    {data.contacts.slice(0, 5).map((c) => (
+                      <li key={c.id} className="py-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold">{c.subject}</span>
+                          <span className="rounded-full bg-[#F0E3FF] px-2.5 py-0.5 text-[11px] font-bold uppercase text-[#7500B8]">
+                            {c.status}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-xs text-[#746B7B]">
+                          {c.name} ({c.email}) — {c.message.slice(0, 90)}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB: DONATIONS / PAYMENTS */}
         {data && tab === "donations" && (
-          <div className="overflow-x-auto rounded-3xl border border-[#E9E1EF] bg-white p-6">
-            <h2 className="font-[family-name:var(--font-heading)] text-xl font-bold">
-              Donation Records
-            </h2>
-            {data.donations.length === 0 ? (
-              <p className="mt-4 text-sm text-[#746B7B]">
-                No donation orders have been initiated yet.
+          <div className="rounded-3xl border border-[#E9E1EF] bg-white p-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 className="font-[family-name:var(--font-heading)] text-xl font-bold">
+                  Payments &amp; Donation Forms
+                </h2>
+                <p className="text-xs text-[#746B7B]">
+                  Verified Total: <strong>{formatInr(data.summary.totalVerifiedAmountInr)}</strong>
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#746B7B]" />
+                  <input
+                    value={donationSearch}
+                    onChange={(e) => setDonationSearch(e.target.value)}
+                    placeholder="Search ref, donor, email..."
+                    className="h-9 rounded-full border border-[#E9E1EF] bg-[#F8F5FA] pl-8 pr-3 text-xs focus:border-[#A100E8] focus:outline-none"
+                  />
+                </div>
+                <select
+                  value={donationStatusFilter}
+                  onChange={(e) => setDonationStatusFilter(e.target.value)}
+                  className="h-9 rounded-full border border-[#E9E1EF] bg-[#F8F5FA] px-3 text-xs font-bold"
+                >
+                  <option value="all">All Statuses</option>
+                  <option value="verified">Verified</option>
+                  <option value="pending">Pending</option>
+                  <option value="created">Created</option>
+                  <option value="failed">Failed</option>
+                </select>
+                <button
+                  type="button"
+                  onClick={() =>
+                    exportCsv(
+                      "humanhood-donations.csv",
+                      [
+                        "Reference",
+                        "Order ID",
+                        "Payment ID",
+                        "Donor Name",
+                        "Email",
+                        "Mobile",
+                        "Amount INR",
+                        "Frequency",
+                        "Anonymous",
+                        "Status",
+                        "Mode",
+                        "Message",
+                        "Created At",
+                      ],
+                      filteredDonations.map((d) => [
+                        d.reference,
+                        d.order_id,
+                        d.payment_id || "",
+                        d.donor_name,
+                        d.donor_email,
+                        d.donor_mobile,
+                        d.amount_inr,
+                        d.frequency,
+                        d.is_anonymous ? "Yes" : "No",
+                        d.status,
+                        d.gateway_mode,
+                        d.message || "",
+                        d.created_at,
+                      ])
+                    )
+                  }
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#100D14] px-3.5 text-xs font-bold text-white hover:bg-[#7500B8]"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>Export CSV</span>
+                </button>
+              </div>
+            </div>
+
+            {filteredDonations.length === 0 ? (
+              <p className="mt-6 text-sm text-[#746B7B]">
+                No donation records match your filter.
               </p>
             ) : (
-              <table className="mt-4 w-full text-left text-sm">
-                <thead className="border-b border-[#E9E1EF] text-xs uppercase text-[#746B7B]">
-                  <tr>
-                    <th className="py-3 pr-4">Reference</th>
-                    <th className="py-3 pr-4">Donor</th>
-                    <th className="py-3 pr-4">Amount</th>
-                    <th className="py-3 pr-4">Frequency</th>
-                    <th className="py-3 pr-4">Status</th>
-                    <th className="py-3 pr-4">Mode</th>
-                    <th className="py-3">Created</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E9E1EF]">
-                  {data.donations.map((d) => (
-                    <tr key={d.id}>
-                      <td className="py-3 pr-4 font-bold text-[#7500B8]">
-                        {d.reference}
-                      </td>
-                      <td className="py-3 pr-4">
-                        <div className="font-semibold">
-                          {d.donor_name}{" "}
-                          {Boolean(d.is_anonymous) && (
-                            <span className="text-xs text-[#746B7B]">(Anon)</span>
-                          )}
-                        </div>
-                        <div className="text-xs text-[#746B7B]">{d.donor_email}</div>
-                      </td>
-                      <td className="py-3 pr-4 font-bold">
-                        {formatInr(d.amount_inr)}
-                      </td>
-                      <td className="py-3 pr-4 capitalize">{d.frequency}</td>
-                      <td className="py-3 pr-4">
-                        <span className="rounded-full bg-[#F0E3FF] px-2.5 py-0.5 text-xs font-bold uppercase text-[#7500B8]">
-                          {d.status}
-                        </span>
-                      </td>
-                      <td className="py-3 pr-4 text-xs uppercase text-[#746B7B]">
-                        {d.gateway_mode}
-                      </td>
-                      <td className="py-3 text-xs text-[#746B7B]">
-                        {d.created_at}
-                      </td>
+              <div className="mt-5 overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-[#E9E1EF] text-xs uppercase text-[#746B7B]">
+                    <tr>
+                      <th className="py-3 pr-4">Reference / IDs</th>
+                      <th className="py-3 pr-4">Donor Details</th>
+                      <th className="py-3 pr-4">Amount</th>
+                      <th className="py-3 pr-4">Message</th>
+                      <th className="py-3 pr-4">Status</th>
+                      <th className="py-3">Created</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-[#E9E1EF]">
+                    {filteredDonations.map((d) => (
+                      <tr key={d.id}>
+                        <td className="py-3 pr-4">
+                          <div className="font-bold text-[#7500B8]">{d.reference}</div>
+                          <div className="text-[11px] text-[#746B7B]">
+                            Order: {d.order_id}
+                          </div>
+                          {d.payment_id && (
+                            <div className="text-[11px] text-[#746B7B]">
+                              Pay: {d.payment_id}
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-3 pr-4">
+                          <div className="font-semibold">
+                            {d.donor_name}{" "}
+                            {Boolean(d.is_anonymous) && (
+                              <span className="text-xs text-[#746B7B]">(Anon)</span>
+                            )}
+                          </div>
+                          <div className="text-xs text-[#746B7B]">{d.donor_email}</div>
+                          <div className="text-xs text-[#746B7B]">{d.donor_mobile}</div>
+                        </td>
+                        <td className="py-3 pr-4">
+                          <div className="font-bold">{formatInr(d.amount_inr)}</div>
+                          <div className="text-xs capitalize text-[#746B7B]">
+                            {d.frequency}
+                          </div>
+                        </td>
+                        <td className="max-w-[220px] py-3 pr-4 text-xs text-[#746B7B]">
+                          {d.message || "—"}
+                        </td>
+                        <td className="py-3 pr-4">
+                          <span className="rounded-full bg-[#F0E3FF] px-2.5 py-0.5 text-xs font-bold uppercase text-[#7500B8]">
+                            {d.status}
+                          </span>
+                          <div className="mt-1 text-[11px] uppercase text-[#746B7B]">
+                            {d.gateway_mode}
+                          </div>
+                        </td>
+                        <td className="py-3 text-xs text-[#746B7B]">
+                          {d.created_at}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </div>
         )}
@@ -592,66 +922,203 @@ export function AdminDashboardClient({
         {/* TAB: VOLUNTEERS */}
         {data && tab === "volunteers" && (
           <div className="space-y-4">
-            {data.volunteers.length === 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#E9E1EF] bg-white p-5">
+              <h2 className="font-[family-name:var(--font-heading)] text-xl font-bold">
+                Volunteer Applications ({filteredVolunteers.length})
+              </h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  value={volunteerSearch}
+                  onChange={(e) => setVolunteerSearch(e.target.value)}
+                  placeholder="Search name, city, ref..."
+                  className="h-9 rounded-full border border-[#E9E1EF] bg-[#F8F5FA] px-3.5 text-xs focus:border-[#A100E8] focus:outline-none"
+                />
+                <select
+                  value={volunteerStatusFilter}
+                  onChange={(e) => setVolunteerStatusFilter(e.target.value)}
+                  className="h-9 rounded-full border border-[#E9E1EF] bg-[#F8F5FA] px-3 text-xs font-bold"
+                >
+                  <option value="all">All Statuses</option>
+                  <option value="submitted">Submitted</option>
+                  <option value="under_review">Under Review</option>
+                  <option value="contacted">Contacted</option>
+                  <option value="archived">Archived</option>
+                </select>
+                <button
+                  type="button"
+                  onClick={() =>
+                    exportCsv(
+                      "humanhood-volunteers.csv",
+                      [
+                        "Ref",
+                        "Full Name",
+                        "Email",
+                        "Mobile",
+                        "City",
+                        "Age",
+                        "Occupation",
+                        "Availability",
+                        "Skills",
+                        "Interests",
+                        "Motivation",
+                        "Status",
+                        "Notes",
+                        "Created",
+                      ],
+                      filteredVolunteers.map((v) => [
+                        v.application_ref,
+                        v.full_name,
+                        v.email,
+                        v.mobile,
+                        v.city,
+                        v.age,
+                        v.occupation,
+                        v.availability,
+                        v.skills || "",
+                        v.interests_json,
+                        v.motivation,
+                        v.status,
+                        v.admin_notes || "",
+                        v.created_at,
+                      ])
+                    )
+                  }
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#100D14] px-3.5 text-xs font-bold text-white hover:bg-[#7500B8]"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>Export CSV</span>
+                </button>
+              </div>
+            </div>
+
+            {filteredVolunteers.length === 0 ? (
               <div className="rounded-3xl border border-[#E9E1EF] bg-white p-8 text-sm text-[#746B7B]">
-                No volunteer applications submitted yet.
+                No volunteer applications match your filter.
               </div>
             ) : (
-              data.volunteers.map((v) => {
-                let interests: string[] = [];
-                try {
-                  interests = JSON.parse(v.interests_json);
-                } catch {
-                  interests = [];
-                }
-                return (
+              filteredVolunteers.map((v) => (
+                <VolunteerCard
+                  key={v.id}
+                  volunteer={v}
+                  onSave={updateVolunteerStatus}
+                />
+              ))
+            )}
+          </div>
+        )}
+
+        {/* TAB: CONTACTS & NEWSLETTER */}
+        {data && tab === "contacts" && (
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <div className="space-y-4 lg:col-span-8">
+              <div className="flex items-center justify-between">
+                <h2 className="font-[family-name:var(--font-heading)] text-xl font-bold">
+                  Contact Messages ({data.contacts.length})
+                </h2>
+                <button
+                  type="button"
+                  onClick={() =>
+                    exportCsv(
+                      "humanhood-contacts.csv",
+                      ["Ref", "Name", "Email", "Mobile", "Subject", "Message", "Status", "Created"],
+                      data.contacts.map((c) => [
+                        c.reference,
+                        c.name,
+                        c.email,
+                        c.mobile || "",
+                        c.subject,
+                        c.message,
+                        c.status,
+                        c.created_at,
+                      ])
+                    )
+                  }
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#100D14] px-3.5 text-xs font-bold text-white hover:bg-[#7500B8]"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>Export CSV</span>
+                </button>
+              </div>
+
+              {data.contacts.length === 0 ? (
+                <div className="rounded-3xl border border-[#E9E1EF] bg-white p-8 text-sm text-[#746B7B]">
+                  No contact submissions yet.
+                </div>
+              ) : (
+                data.contacts.map((msg) => (
                   <div
-                    key={v.id}
+                    key={msg.id}
                     className="rounded-3xl border border-[#E9E1EF] bg-white p-6"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-4">
                       <div>
                         <span className="text-xs font-bold text-[#7500B8]">
-                          {v.application_ref} · {v.city} · Age {v.age}
+                          {msg.reference} · {msg.email}
+                          {msg.mobile ? ` · ${msg.mobile}` : ""}
                         </span>
                         <h3 className="mt-1 font-[family-name:var(--font-heading)] text-lg font-bold">
-                          {v.full_name} ({v.occupation})
+                          {msg.subject} — {msg.name}
                         </h3>
-                        <p className="text-xs text-[#746B7B]">
-                          {v.email} · {v.mobile} · {v.availability}
-                        </p>
+                        <p className="text-[11px] text-[#746B7B]">{msg.created_at}</p>
                       </div>
-
                       <select
-                        value={v.status}
-                        aria-label={`Review status for ${v.full_name}`}
+                        value={msg.status}
                         onChange={(e) =>
-                          updateVolunteerStatus(v.id, e.target.value, v.admin_notes)
+                          updateContactStatus(msg.id, e.target.value)
                         }
-                        className="rounded-full border border-[#E9E1EF] bg-[#F8F5FA] px-4 py-1.5 text-xs font-bold text-[#100D14]"
+                        className="rounded-full border border-[#E9E1EF] bg-[#F8F5FA] px-3 py-1 text-xs font-bold"
                       >
-                        <option value="submitted">Submitted</option>
-                        <option value="under_review">Under Review</option>
-                        <option value="contacted">Contacted</option>
-                        <option value="archived">Archived</option>
+                        <option value="new">New</option>
+                        <option value="in_progress">In Progress</option>
+                        <option value="resolved">Resolved</option>
                       </select>
                     </div>
-
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      {interests.map((item) => (
-                        <span
-                          key={item}
-                          className="rounded-full bg-[#F0E3FF] px-2.5 py-0.5 text-xs font-semibold text-[#7500B8]"
-                        >
-                          {item}
-                        </span>
-                      ))}
-                    </div>
-                    <p className="mt-3 text-sm text-[#746B7B]">{v.motivation}</p>
+                    <p className="mt-3 text-sm leading-relaxed text-[#746B7B]">
+                      {msg.message}
+                    </p>
                   </div>
-                );
-              })
-            )}
+                ))
+              )}
+            </div>
+
+            <div className="rounded-3xl border border-[#E9E1EF] bg-white p-6 lg:col-span-4">
+              <div className="flex items-center justify-between">
+                <h2 className="font-[family-name:var(--font-heading)] text-xl font-bold">
+                  Newsletter ({data.newsletter.length})
+                </h2>
+                <button
+                  type="button"
+                  onClick={() =>
+                    exportCsv(
+                      "humanhood-newsletter.csv",
+                      ["Email", "Status", "Subscribed At"],
+                      data.newsletter.map((n) => [n.email, n.status, n.created_at])
+                    )
+                  }
+                  className="inline-flex h-8 items-center gap-1 rounded-full bg-[#100D14] px-3 text-[11px] font-bold text-white hover:bg-[#7500B8]"
+                >
+                  <Download className="h-3 w-3" />
+                  <span>CSV</span>
+                </button>
+              </div>
+              <ul className="mt-4 divide-y divide-[#E9E1EF] text-sm">
+                {data.newsletter.length === 0 ? (
+                  <li className="py-3 text-[#746B7B]">No subscribers yet.</li>
+                ) : (
+                  data.newsletter.map((sub) => (
+                    <li
+                      key={sub.id}
+                      className="flex items-center justify-between py-2.5"
+                    >
+                      <span className="truncate font-medium">{sub.email}</span>
+                      <span className="text-xs font-bold text-[#7500B8]">
+                        {sub.status}
+                      </span>
+                    </li>
+                  ))
+                )}
+              </ul>
+            </div>
           </div>
         )}
 
@@ -799,75 +1266,6 @@ export function AdminDashboardClient({
           </div>
         )}
 
-        {/* TAB: CONTACTS & NEWSLETTER */}
-        {data && tab === "contacts" && (
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <div className="space-y-4 lg:col-span-8">
-              <h2 className="font-[family-name:var(--font-heading)] text-xl font-bold">
-                Contact Messages
-              </h2>
-              {data.contacts.length === 0 ? (
-                <div className="rounded-3xl border border-[#E9E1EF] bg-white p-8 text-sm text-[#746B7B]">
-                  No contact submissions yet.
-                </div>
-              ) : (
-                data.contacts.map((msg) => (
-                  <div
-                    key={msg.id}
-                    className="rounded-3xl border border-[#E9E1EF] bg-white p-6"
-                  >
-                    <div className="flex items-start justify-between gap-4">
-                      <div>
-                        <span className="text-xs font-bold text-[#7500B8]">
-                          {msg.reference} · {msg.email}
-                        </span>
-                        <h3 className="mt-1 font-[family-name:var(--font-heading)] text-lg font-bold">
-                          {msg.subject} — {msg.name}
-                        </h3>
-                      </div>
-                      <select
-                        value={msg.status}
-                        onChange={(e) =>
-                          updateContactStatus(msg.id, e.target.value)
-                        }
-                        className="rounded-full border border-[#E9E1EF] bg-[#F8F5FA] px-3 py-1 text-xs font-bold"
-                      >
-                        <option value="new">New</option>
-                        <option value="in_progress">In Progress</option>
-                        <option value="resolved">Resolved</option>
-                      </select>
-                    </div>
-                    <p className="mt-3 text-sm text-[#746B7B]">{msg.message}</p>
-                  </div>
-                ))
-              )}
-            </div>
-
-            <div className="rounded-3xl border border-[#E9E1EF] bg-white p-6 lg:col-span-4">
-              <h2 className="font-[family-name:var(--font-heading)] text-xl font-bold">
-                Newsletter Subscribers
-              </h2>
-              <ul className="mt-4 divide-y divide-[#E9E1EF] text-sm">
-                {data.newsletter.length === 0 ? (
-                  <li className="py-3 text-[#746B7B]">No subscribers yet.</li>
-                ) : (
-                  data.newsletter.map((sub) => (
-                    <li
-                      key={sub.id}
-                      className="flex items-center justify-between py-2.5"
-                    >
-                      <span className="truncate font-medium">{sub.email}</span>
-                      <span className="text-xs font-bold text-[#7500B8]">
-                        {sub.status}
-                      </span>
-                    </li>
-                  ))
-                )}
-              </ul>
-            </div>
-          </div>
-        )}
-
         {/* TAB: IMPACT METRICS */}
         {data && tab === "metrics" && (
           <div className="space-y-4">
@@ -936,6 +1334,93 @@ export function AdminDashboardClient({
   );
 }
 
+function VolunteerCard({
+  volunteer,
+  onSave,
+}: {
+  volunteer: VolunteerRow;
+  onSave: (id: number, status: string, adminNotes: string) => Promise<void>;
+}) {
+  const [status, setStatus] = useState(volunteer.status);
+  const [notes, setNotes] = useState(volunteer.admin_notes || "");
+
+  let interests: string[] = [];
+  try {
+    interests = JSON.parse(volunteer.interests_json);
+  } catch {
+    interests = [];
+  }
+
+  return (
+    <div className="rounded-3xl border border-[#E9E1EF] bg-white p-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <span className="text-xs font-bold text-[#7500B8]">
+            {volunteer.application_ref} · {volunteer.city} · Age {volunteer.age} ·{" "}
+            {volunteer.created_at}
+          </span>
+          <h3 className="mt-1 font-[family-name:var(--font-heading)] text-lg font-bold">
+            {volunteer.full_name} ({volunteer.occupation})
+          </h3>
+          <p className="text-xs text-[#746B7B]">
+            {volunteer.email} · {volunteer.mobile} · {volunteer.availability}
+          </p>
+          {volunteer.skills && (
+            <p className="mt-1 text-xs text-[#100D14]">
+              <strong>Skills:</strong> {volunteer.skills}
+            </p>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2">
+          <select
+            value={status}
+            aria-label={`Review status for ${volunteer.full_name}`}
+            onChange={(e) => setStatus(e.target.value)}
+            className="rounded-full border border-[#E9E1EF] bg-[#F8F5FA] px-4 py-1.5 text-xs font-bold text-[#100D14]"
+          >
+            <option value="submitted">Submitted</option>
+            <option value="under_review">Under Review</option>
+            <option value="contacted">Contacted</option>
+            <option value="archived">Archived</option>
+          </select>
+          <button
+            type="button"
+            onClick={() => onSave(volunteer.id, status, notes)}
+            className="rounded-full bg-[#A100E8] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#7500B8]"
+          >
+            Save
+          </button>
+        </div>
+      </div>
+
+      <div className="mt-3 flex flex-wrap gap-1.5">
+        {interests.map((item) => (
+          <span
+            key={item}
+            className="rounded-full bg-[#F0E3FF] px-2.5 py-0.5 text-xs font-semibold text-[#7500B8]"
+          >
+            {item}
+          </span>
+        ))}
+      </div>
+
+      <p className="mt-3 text-sm leading-relaxed text-[#746B7B]">
+        {volunteer.motivation}
+      </p>
+
+      <div className="mt-4">
+        <input
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          placeholder="Add internal coordinator notes..."
+          className="h-9 w-full rounded-xl border border-[#E9E1EF] bg-[#F8F5FA] px-3 text-xs focus:border-[#A100E8] focus:outline-none"
+        />
+      </div>
+    </div>
+  );
+}
+
 function MetricEditorCard({
   metric,
   onSave,
@@ -948,7 +1433,7 @@ function MetricEditorCard({
   const [sourceNote, setSourceNote] = useState(metric.source_note);
 
   return (
-    <div className="rounded-3xl border border-[#E9E1EF] bg-white p-6 space-y-3">
+    <div className="space-y-3 rounded-3xl border border-[#E9E1EF] bg-white p-6">
       <div className="flex items-center justify-between">
         <h3 className="font-[family-name:var(--font-heading)] text-lg font-bold">
           {metric.label}
@@ -1004,7 +1489,7 @@ function ContentEditorCard({
   const [valueText, setValueText] = useState(item.value_text);
 
   return (
-    <div className="rounded-3xl border border-[#E9E1EF] bg-white p-6 space-y-3">
+    <div className="space-y-3 rounded-3xl border border-[#E9E1EF] bg-white p-6">
       <span className="text-xs font-bold text-[#7500B8]">{item.content_key}</span>
       <input
         value={title}
