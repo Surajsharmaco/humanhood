@@ -21,7 +21,7 @@ import { DonationCtaSection } from "@/components/sections/DonationCtaSection";
 import { NewsletterSection } from "@/components/sections/NewsletterSection";
 import { getDb, type CampaignRecord, type ImpactMetricRecord } from "@/lib/db";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 const MISSION_PILLARS: Array<{
   title: string;

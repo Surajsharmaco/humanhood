@@ -41,12 +41,20 @@ export const ORGANISATION_CONFIG = {
   },
 
   legal: {
-    entityTypePlaceholder: "[Nonprofit legal registration status & Trust/Section 8/Society number — pending verification]",
-    panPlaceholder: "[Organisation PAN — to be added once issued]",
+    entityType:
+      process.env.NEXT_PUBLIC_ORG_REGISTRATION || "",
+    entityTypePlaceholder:
+      process.env.NEXT_PUBLIC_ORG_REGISTRATION ||
+      "Public transparency records & verified entity credentials will be updated here once registration filings are completed.",
+    panPlaceholder:
+      process.env.NEXT_PUBLIC_ORG_PAN ||
+      "Official PAN details will be published here once issued.",
     eightyGStatus: {
-      isApproved: false,
+      isApproved: process.env.NEXT_PUBLIC_80G_APPROVED === "true",
       notice:
-        "80G tax-exemption status is not currently claimed on this platform. Tax-deduction receipts will only be issued once valid 80G approval is verified and configured.",
+        process.env.NEXT_PUBLIC_80G_APPROVED === "true"
+          ? "Eligible contributions qualify for 80G tax deduction as per applicable Indian Income Tax guidelines."
+          : "80G tax-exemption status is not currently claimed on this platform. Tax-deduction receipts will only be issued once valid 80G approval is verified and configured.",
     },
   },
 

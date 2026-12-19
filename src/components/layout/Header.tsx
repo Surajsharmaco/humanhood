@@ -10,10 +10,11 @@ import { cn } from "@/lib/utils";
 const NAV_ITEMS = [
   { label: "Home", href: "/" },
   { label: "About", href: "/about" },
+  { label: "Animal Welfare", href: "/animal-welfare" },
   { label: "Our Causes", href: "/causes" },
-  { label: "Our Impact", href: "/impact" },
   { label: "Campaigns", href: "/campaigns" },
   { label: "Volunteer", href: "/volunteer" },
+  { label: "Contact", href: "/contact" },
 ] as const;
 
 export function Header() {
@@ -45,10 +46,10 @@ export function Header() {
     <header className="pointer-events-none fixed inset-x-0 top-0 z-40 px-3 pt-3 sm:px-6 sm:pt-4">
       <div
         className={cn(
-          "pointer-events-auto mx-auto flex h-16 max-w-6xl items-center justify-between rounded-full px-4 backdrop-blur-2xl backdrop-saturate-150 transition-all duration-300 sm:px-6",
+          "pointer-events-auto mx-auto flex h-16 max-w-6xl items-center justify-between rounded-full px-4 backdrop-blur-md transition-colors duration-300 sm:px-6",
           isHomeHeroTop
-            ? "border border-white/25 bg-[#100D14]/42 text-white shadow-[0_8px_32px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.28)]"
-            : "border border-white/70 bg-white/72 text-[#100D14] shadow-[0_12px_36px_rgba(16,13,20,0.10),inset_0_1px_0_rgba(255,255,255,0.9)]"
+            ? "border border-white/25 bg-[#100D14]/65 text-white shadow-[0_8px_28px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.24)]"
+            : "border border-white/75 bg-white/88 text-[#100D14] shadow-[0_12px_32px_rgba(16,13,20,0.09),inset_0_1px_0_rgba(255,255,255,0.9)]"
         )}
       >
         <Link

@@ -41,7 +41,7 @@ export function Reveal({
           }
         }
       },
-      { threshold: 0.08, rootMargin: "0px 0px -20px 0px" }
+      { threshold: 0.05, rootMargin: "0px 0px 40px 0px" }
     );
 
     observer.observe(el);
@@ -50,10 +50,10 @@ export function Reveal({
 
   const hiddenClass =
     variant === "peek-up"
-      ? "translate-y-10 opacity-0"
+      ? "translate-y-6 opacity-0"
       : variant === "scale-in"
-        ? "scale-95 translate-y-3 opacity-0"
-        : "translate-y-5 opacity-0";
+        ? "scale-95 translate-y-2 opacity-0"
+        : "translate-y-4 opacity-0";
 
   const visibleClass =
     variant === "scale-in"
@@ -63,9 +63,9 @@ export function Reveal({
   return (
     <div
       ref={ref}
-      style={{ transitionDelay: `${delayMs}ms` }}
+      style={{ transitionDelay: `${Math.min(delayMs, 180)}ms` }}
       className={cn(
-        "transition-all duration-500 ease-out",
+        "transition-all duration-300 ease-out",
         visible ? visibleClass : hiddenClass,
         className
       )}

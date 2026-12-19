@@ -19,7 +19,7 @@ const campaignCreateSchema = z.object({
   ]),
   summary: z.string().trim().min(10).max(500),
   story: z.string().trim().min(20).max(6000),
-  imagePath: z.string().trim().min(1).default("/images/feeding-strays.jpg"),
+  imagePath: z.string().trim().min(1).default("/images/real-feeding-strays.jpg"),
   targetAmountInr: z.number().int().positive().nullable().optional(),
   raisedAmountInr: z.number().int().nonnegative().nullable().optional(),
   isVerifiedRaised: z.boolean().optional().default(false),

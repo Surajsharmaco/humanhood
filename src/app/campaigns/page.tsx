@@ -4,7 +4,7 @@ import { CampaignsBrowser } from "@/components/campaigns/CampaignsBrowser";
 import { DonationCtaSection } from "@/components/sections/DonationCtaSection";
 import { getDb, type CampaignRecord } from "@/lib/db";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Campaigns",

@@ -4,6 +4,7 @@ import "./globals.css";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { ORGANISATION_CONFIG } from "@/config/organisation";
+import { getSiteUrl } from "@/lib/seo";
 
 const sora = Sora({
   subsets: ["latin"],
@@ -33,7 +34,9 @@ const caveat = Caveat({
   display: "swap",
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+const siteUrl = getSiteUrl();
+const googleVerification =
+  process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim() || undefined;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -42,16 +45,29 @@ export const metadata: Metadata = {
     template: "%s | HUMANHOOD",
   },
   description:
-    "HUMANHOOD is a social-impact organisation dedicated to animal welfare, caring for stray animals, community support, and building a culture of compassion.",
+    "HUMANHOOD is an Indian social-impact organisation dedicated to caring for street dogs, injured cows, cats, birds, underprivileged children, and unhoused elders.",
   keywords: [
     "HUMANHOOD",
-    "Animal Welfare",
-    "Animal Rescue",
+    "Animal Welfare India",
+    "Street Dog Feeding India",
+    "Animal Rescue NGO",
     "Donate for Animal Welfare",
     "Volunteer for Social Causes",
-    "Community Support",
-    "Indian Street Dogs",
+    "Community Support India",
+    "Help Street Animals",
   ],
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
+  verification: googleVerification ? { google: googleVerification } : undefined,
   icons: {
     icon: "/favicon.svg",
   },
@@ -61,7 +77,7 @@ export const metadata: Metadata = {
     siteName: "HUMANHOOD",
     title: "HUMANHOOD | A Little Kindness. A More Humane World.",
     description:
-      "Every act of kindness creates a ripple. From caring for animals to supporting communities, we are building a world where compassion becomes action.",
+      "Every act of kindness creates a ripple. From caring for street animals to supporting vulnerable communities, we turn compassion into daily action.",
     images: [
       {
         url: "/images/real-street-dog.jpg",
@@ -70,6 +86,13 @@ export const metadata: Metadata = {
         alt: "Indian pariah street dog standing on neighbourhood ground",
       },
     ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "HUMANHOOD | A Little Kindness. A More Humane World.",
+    description:
+      "From caring for street animals to uplifting vulnerable people, join HUMANHOOD in making compassion everyday action.",
+    images: ["/images/real-street-dog.jpg"],
   },
   alternates: {
     canonical: "/",
@@ -81,14 +104,19 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const configuredSocials = ORGANISATION_CONFIG.socialLinks
+    .filter((s) => s.isConfigured && s.href)
+    .map((s) => s.href);
+
   // Only include verified organisation fields in structured data
   const orgSchema: Record<string, unknown> = {
-    "@context": "https://schema.org",
     "@type": "NGO",
+    "@id": `${siteUrl}/#organisation`,
     name: ORGANISATION_CONFIG.brandName,
     slogan: ORGANISATION_CONFIG.tagline,
     description: ORGANISATION_CONFIG.mission,
     url: siteUrl,
+    areaServed: ORGANISATION_CONFIG.contact.cityRegion.value || "India",
   };
 
   if (ORGANISATION_CONFIG.contact.email.isConfigured) {
@@ -97,6 +125,27 @@ export default function RootLayout({
   if (ORGANISATION_CONFIG.contact.phone.isConfigured) {
     orgSchema.telephone = ORGANISATION_CONFIG.contact.phone.value;
   }
+  if (ORGANISATION_CONFIG.contact.address.isConfigured) {
+    orgSchema.address = ORGANISATION_CONFIG.contact.address.value;
+  }
+  if (configuredSocials.length > 0) {
+    orgSchema.sameAs = configuredSocials;
+  }
+
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      orgSchema,
+      {
+        "@type": "WebSite",
+        "@id": `${siteUrl}/#website`,
+        name: ORGANISATION_CONFIG.brandName,
+        url: siteUrl,
+        inLanguage: "en-IN",
+        publisher: { "@id": `${siteUrl}/#organisation` },
+      },
+    ],
+  };
 
   return (
     <html
@@ -112,7 +161,7 @@ export default function RootLayout({
         </a>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(orgSchema) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
         />
         <Header />
         <main id="main-content" className="flex-1">

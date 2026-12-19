@@ -177,8 +177,9 @@ export function Footer() {
             </ul>
 
             <div className="mt-5 flex flex-wrap gap-2">
-              {ORGANISATION_CONFIG.socialLinks.map((social) =>
-                social.isConfigured ? (
+              {ORGANISATION_CONFIG.socialLinks
+                .filter((social) => social.isConfigured && social.href)
+                .map((social) => (
                   <a
                     key={social.platform}
                     href={social.href}
@@ -188,19 +189,10 @@ export function Footer() {
                   >
                     {social.platform}
                   </a>
-                ) : (
-                  <span
-                    key={social.platform}
-                    title="Configure official social URL in environment settings"
-                    className="rounded-full border border-white/10 bg-[#19131F] px-3 py-1.5 text-xs font-medium text-white/50"
-                  >
-                    {social.platform} (pending)
-                  </span>
-                )
-              )}
+                ))}
             </div>
 
-            <div className="mt-5 rounded-xl border border-white/10 bg-[#19131F] p-3 text-xs text-white/65">
+            <div className="mt-5 rounded-xl border border-white/10 bg-[#19131F] p-3.5 text-xs text-white/70">
               <div className="flex items-center gap-1.5 font-semibold text-[#F0E3FF]">
                 <ShieldCheck className="h-3.5 w-3.5" />
                 <span>Transparency Commitment</span>

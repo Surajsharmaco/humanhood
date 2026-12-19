@@ -8,7 +8,7 @@ import { Doodle } from "@/components/doodles/DoodleIllustrations";
 import { DonationCtaSection } from "@/components/sections/DonationCtaSection";
 import { getDb, type CampaignRecord, type ImpactMetricRecord } from "@/lib/db";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Our Impact",

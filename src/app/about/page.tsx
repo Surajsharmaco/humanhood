@@ -86,7 +86,7 @@ export default function AboutPage() {
                 <Doodle kind="smile" tone="purple" className="h-9 w-9" />
               </div>
               <h2 className="mt-5 font-[family-name:var(--font-heading)] text-3xl font-extrabold text-[#100D14]">
-                {ourStory?.title || "Our Story (Editable Placeholder)"}
+                {ourStory?.title || "Our Story"}
               </h2>
               <p className="mt-4 text-justify text-[15.5px] leading-[1.7] text-[#746B7B] sm:text-[16.5px]">
                 {ourStory?.value_text}
