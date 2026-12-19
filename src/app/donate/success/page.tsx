@@ -29,8 +29,6 @@ export default async function DonateSuccessPage({
         frequency: string;
         status: string;
         gateway_mode: string;
-        payment_method: string;
-        utr_number: string | null;
         created_at: string;
       }
     | undefined;
@@ -39,7 +37,7 @@ export default async function DonateSuccessPage({
     const db = getDb();
     donation = db
       .prepare(
-        `SELECT reference, amount_inr, frequency, status, gateway_mode, payment_method, utr_number, created_at
+        `SELECT reference, amount_inr, frequency, status, gateway_mode, created_at
          FROM donations WHERE reference = ?`
       )
       .get(reference) as typeof donation;
@@ -63,21 +61,14 @@ export default async function DonateSuccessPage({
           </div>
 
           <h1 className="mt-4 font-[family-name:var(--font-heading)] text-3xl font-extrabold text-[#100D14] sm:text-4xl">
-            {donation?.status === "pending"
-              ? "UTR Received — Under Verification."
-              : donation?.status === "failed"
-                ? "Payment Not Confirmed."
-                : "Thank You for Choosing Kindness."}
+            Thank You for Choosing Kindness.
           </h1>
 
           {donation ? (
             <>
               <p className="mt-3 text-[16px] leading-relaxed text-[#746B7B]">
-                {donation.status === "pending"
-                  ? "Your UPI transaction reference (UTR) has been submitted. Our coordinator will match it against the HUMANHOOD bank/UPI statement and send your confirmation email."
-                  : donation.status === "failed"
-                    ? "This donation record could not be confirmed or was rejected during verification."
-                    : "Your contribution record has been verified and logged safely. An acknowledgement email has been queued for your records."}
+                Your contribution record has been verified and logged safely. An
+                acknowledgement email has been queued for your records.
               </p>
 
               <div className="mt-8 rounded-2xl border border-[#E9E1EF] bg-[#F8F5FA] p-6 text-left">
@@ -109,24 +100,12 @@ export default async function DonateSuccessPage({
                   </div>
                   <div>
                     <dt className="text-xs font-bold uppercase tracking-wider text-[#746B7B]">
-                      Payment Method
+                      Gateway Mode
                     </dt>
                     <dd className="mt-1 text-sm font-semibold text-[#100D14]">
-                      {donation.payment_method === "upi"
-                        ? "DIRECT UPI (PAYFLOW)"
-                        : `RAZORPAY (${donation.gateway_mode.toUpperCase()})`}
+                      {donation.gateway_mode.toUpperCase()}
                     </dd>
                   </div>
-                  {donation.utr_number && (
-                    <div className="sm:col-span-2">
-                      <dt className="text-xs font-bold uppercase tracking-wider text-[#746B7B]">
-                        Submitted UTR Reference
-                      </dt>
-                      <dd className="mt-1 font-mono text-sm font-bold text-[#100D14]">
-                        {donation.utr_number}
-                      </dd>
-                    </div>
-                  )}
                 </dl>
               </div>
 
@@ -136,7 +115,7 @@ export default async function DonateSuccessPage({
                   <span>
                     This confirmation reflects a{" "}
                     <strong>{donation.gateway_mode}</strong> mode transaction for
-                    verification testing. No real funds were captured and no
+                    verification testing. No real funds were charged and no
                     tax-exemption receipt is issued.
                   </span>
                 </div>

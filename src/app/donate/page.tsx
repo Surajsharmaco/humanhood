@@ -3,17 +3,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CheckCircle2, FileCheck, ShieldCheck } from "lucide-react";
 import { ORGANISATION_CONFIG } from "@/config/organisation";
-import { getPayflowUpiConfig } from "@/lib/payflow-upi";
 import { DonationForm } from "@/components/forms/DonationForm";
 import { Doodle } from "@/components/doodles/DoodleIllustrations";
 import { AnimalDoodleBackdrop } from "@/components/doodles/AnimalDoodleBackdrop";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: "Donate",
   description:
-    "Support HUMANHOOD's animal welfare and community compassion initiatives via 0% fee Direct UPI (PayFlow) or Razorpay.",
+    "Support HUMANHOOD's animal welfare and community compassion initiatives with secure Razorpay test-ready checkout.",
   alternates: { canonical: "/donate" },
 };
 
@@ -35,7 +32,6 @@ export default async function DonatePage({
     parsedAmount && Number.isInteger(parsedAmount) && parsedAmount >= 50
       ? parsedAmount
       : undefined;
-  const upiConfig = getPayflowUpiConfig();
 
   return (
     <section className="relative overflow-hidden bg-[#F8F5FA] pb-20 pt-28 sm:pt-32">
@@ -115,8 +111,6 @@ export default async function DonatePage({
               initialCampaignSlug={sp.campaign || ""}
               initialCauseLabel={sp.cause || ""}
               initialAmount={initialAmount}
-              initialUpiConfigured={upiConfig.isConfigured || upiConfig.remoteApiEnabled}
-              initialUpiMerchantName={upiConfig.merchantName}
             />
           </div>
         </div>
