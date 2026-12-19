@@ -76,15 +76,11 @@ export function HeroShowcase() {
 
   return (
     <section className="relative flex min-h-[600px] flex-col justify-between overflow-hidden bg-[#100D14] pt-22 text-white sm:min-h-[680px] sm:pt-24 lg:min-h-[88vh]">
-      {/* Fast GPU crossfade backdrop (mounts active + leaving + next preloaded slide only) */}
+      {/* Jerk-free GPU crossfade backdrop */}
       <div className="absolute inset-0 z-0">
         {HERO_SLIDES.map((slide, idx) => {
           const isCurrent = idx === activeIdx;
           const isLeaving = idx === prevIdx && !isCurrent;
-          const isNext = idx === (activeIdx + 1) % HERO_SLIDES.length;
-          if (!isCurrent && !isLeaving && !isNext) {
-            return null;
-          }
 
           return (
             <div
@@ -93,17 +89,17 @@ export function HeroShowcase() {
               style={{
                 zIndex: isCurrent ? 2 : isLeaving ? 1 : 0,
                 transition:
-                  "opacity 1200ms cubic-bezier(0.4, 0, 0.2, 1), transform 6000ms cubic-bezier(0.22, 1, 0.36, 1)",
+                  "opacity 1500ms cubic-bezier(0.4, 0, 0.2, 1), transform 7000ms cubic-bezier(0.22, 1, 0.36, 1)",
                 transform: isCurrent
                   ? playing
-                    ? "scale(1.06)"
-                    : "scale(1.02)"
+                    ? "scale(1.07)"
+                    : "scale(1.03)"
                   : isLeaving
-                    ? "scale(1.06)"
+                    ? "scale(1.07)"
                     : "scale(1)",
               }}
               className={cn(
-                "absolute inset-0",
+                "absolute inset-0 will-change-[opacity,transform]",
                 isCurrent ? "opacity-100" : "opacity-0"
               )}
             >
