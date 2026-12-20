@@ -11,8 +11,8 @@ export async function sendDonationConfirmationEmail(params: {
   const db = getDb();
   const isLive = params.gatewayMode === "live";
   const subject = isLive
-    ? `Thank you for supporting HUMANHOOD — Ref ${params.reference}`
-    : `[Test Mode] HUMANHOOD Donation Acknowledgement — Ref ${params.reference}`;
+    ? `Thank you for supporting HUMANHOOD (Ref ${params.reference})`
+    : `[Test Mode] HUMANHOOD Donation Acknowledgement (Ref ${params.reference})`;
 
   const fromAddress = process.env.EMAIL_FROM || "noreply@humanhood.org.example";
   const resendKey = process.env.RESEND_API_KEY?.trim();

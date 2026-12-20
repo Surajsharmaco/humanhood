@@ -30,7 +30,7 @@ export default function CausesPage() {
               </h1>
               <p className="mt-5 text-[18px] leading-relaxed text-[#5B5263]">
                 From street dogs and community cows to underprivileged children
-                and unhoused elders—every focus area below reflects compassionate
+                and unhoused elders, every focus area below reflects compassionate
                 everyday action.
               </p>
 

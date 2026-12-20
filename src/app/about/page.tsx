@@ -216,7 +216,7 @@ export default function AboutPage() {
                 {[
                   "Humane, non-judgemental care for street dogs, cats, and urban birds",
                   "Dignified essentials and food assistance for underserved families",
-                  "Honest reporting—zero inflated statistics or fabricated stories",
+                  "Honest reporting with zero inflated statistics or fabricated stories",
                   "Everyday community participation over passive charity",
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2.5">

@@ -128,7 +128,7 @@ export default function HomePage() {
       {/* SECTION 4: ANIMAL WELFARE SHOWCASE + PEEKING DESI COW CUTOUT ON PARTITION */}
       <AnimalWelfareSpotlight />
 
-      {/* SECTION 5: WHO WE HELP — WITH LOW-OPACITY ANIMAL DOODLE BACKDROP */}
+      {/* SECTION 5: WHO WE HELP - WITH LOW-OPACITY ANIMAL DOODLE BACKDROP */}
       <section className="relative overflow-hidden bg-white py-20 sm:py-24">
         <AnimalDoodleBackdrop variant="causes" />
 
@@ -144,7 +144,7 @@ export default function HomePage() {
                 </h2>
                 <p className="mt-4 text-justify text-[15.5px] leading-[1.7] text-[#5B5263] sm:text-[17px]">
                   From street dogs and injured cows to underprivileged children
-                  and unhoused elders—every life we reach depends on humans
+                  and unhoused elders, every life we reach depends on humans
                   choosing kindness over indifference.
                 </p>
               </div>
@@ -229,7 +229,7 @@ export default function HomePage() {
 
               <p className="mt-4 text-justify text-[15.5px] leading-[1.7] text-white/90 sm:text-[17px]">
                 You don&apos;t need to fix the whole world alone. Spare two
-                hours on a weekend—feed a hungry street dog, assist an injured
+                hours on a weekend to feed a hungry street dog, assist an injured
                 cow, deliver warm meals, or brighten a child&apos;s afternoon.
               </p>
 

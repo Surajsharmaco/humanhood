@@ -18,7 +18,7 @@ export const VOLUNTEER_INTEREST_OPTIONS = [
 ] as const;
 
 const AVAILABILITY_OPTIONS = [
-  "Weekends (2–4 hours)",
+  "Weekends (2-4 hours)",
   "Weekdays (Morning / Evening)",
   "Flexible / Project-Based",
   "Remote / Digital Support",

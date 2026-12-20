@@ -142,7 +142,7 @@ export default function ImpactPage() {
                 Downloadable Annual Reports
               </h2>
               <p className="mt-3 text-[15.5px] leading-relaxed text-[#746B7B]">
-                No annual report is currently published—we do not generate
+                No annual report is currently published. We do not generate
                 placeholder PDFs with fabricated financial figures. Once our
                 first verified annual review is completed, downloadable PDFs will
                 appear directly here.

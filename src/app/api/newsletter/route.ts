@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
         message:
           existing.status === "subscribed"
             ? "You are already subscribed to HUMANHOOD updates."
-            : "Welcome back — your subscription has been reactivated.",
+            : "Welcome back! Your subscription has been reactivated.",
       });
     }
 

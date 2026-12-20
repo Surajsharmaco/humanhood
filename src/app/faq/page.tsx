@@ -9,11 +9,11 @@ import { cn } from "@/lib/utils";
 const FAQ_ITEMS = [
   {
     q: "What is HUMANHOOD?",
-    a: "HUMANHOOD is a social-impact organisation committed to building a more compassionate world—combining dedicated care for street animals (dogs, cats, and urban birds) with practical support for underserved communities.",
+    a: "HUMANHOOD is a social-impact organisation committed to building a more compassionate world, combining dedicated care for street animals (dogs, cats, and urban birds) with practical support for underserved communities.",
   },
   {
     q: "Is HUMANHOOD only an animal rescue organisation?",
-    a: "No. While animals receive prominent care and visual storytelling, HUMANHOOD represents kindness and dignity for all living beings—supporting both stray animals and people facing difficult circumstances.",
+    a: "No. While animals receive prominent care and visual storytelling, HUMANHOOD represents kindness and dignity for all living beings, supporting both stray animals and people facing difficult circumstances.",
   },
   {
     q: "Are online donations live right now, and are 80G tax benefits available?",
@@ -25,7 +25,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "What happens after I submit the volunteer registration form?",
-    a: "Your application is saved securely with a unique reference code for our coordinators to review. Submitting the form does not mean automatic acceptance—we review skills, availability, and local needs before reaching out.",
+    a: "Your application is saved securely with a unique reference code for our coordinators to review. Submitting the form does not mean automatic acceptance, as we review skills, availability, and local needs before reaching out.",
   },
   {
     q: "Can I contribute without donating money?",

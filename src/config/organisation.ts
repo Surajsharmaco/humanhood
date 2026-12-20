@@ -26,12 +26,12 @@ export const ORGANISATION_CONFIG = {
     phone: {
       value: process.env.NEXT_PUBLIC_CONTACT_PHONE || "",
       isConfigured: Boolean(process.env.NEXT_PUBLIC_CONTACT_PHONE),
-      placeholderLabel: "[Official helpline number — configure via NEXT_PUBLIC_CONTACT_PHONE]",
+      placeholderLabel: "[Official helpline number: configure via NEXT_PUBLIC_CONTACT_PHONE]",
     } satisfies ConfigurableField,
     address: {
       value: process.env.NEXT_PUBLIC_CONTACT_ADDRESS || "",
       isConfigured: Boolean(process.env.NEXT_PUBLIC_CONTACT_ADDRESS),
-      placeholderLabel: "[Registered office address — configure when finalised]",
+      placeholderLabel: "[Registered office address: configure when finalised]",
     } satisfies ConfigurableField,
     cityRegion: {
       value: process.env.NEXT_PUBLIC_ORG_REGION || "India",
@@ -95,7 +95,7 @@ export const CORE_VALUES = [
   {
     title: "Compassion",
     description:
-      "Meeting suffering—whether in a street animal or a neighbour—with warmth, urgency, and tenderness.",
+      "Meeting suffering, whether in a street animal or a neighbour, with warmth, urgency, and tenderness.",
     doodle: "heart",
   },
   {
@@ -119,7 +119,7 @@ export const CORE_VALUES = [
   {
     title: "Inclusivity",
     description:
-      "Welcoming anyone who wants to help—regardless of background, schedule, or capacity to contribute.",
+      "Welcoming anyone who wants to help, regardless of background, schedule, or capacity to contribute.",
     doodle: "people",
   },
   {
@@ -157,7 +157,7 @@ export const CAUSE_FOCUS_AREAS = [
     shortDescription:
       "Consistent, nutritious feeding points and clean earthen water bowls for community dogs, cats, and birds.",
     whyItMatters:
-      "Reliable access to fresh food and clean water is the foundation of street animal health—reducing malnutrition, heatstroke, and avoidable human-animal conflict.",
+      "Reliable access to fresh food and clean water is the foundation of street animal health, reducing malnutrition, heatstroke, and avoidable human-animal conflict.",
     howToHelp: [
       "Contribute toward weekly kibble, rice, and clean feeding bowls",
       "Host a water-bowl station outside your home or workplace",
@@ -233,7 +233,7 @@ export const CAUSE_FOCUS_AREAS = [
     shortDescription:
       "Nurturing a culture of empathy through workshops, humane coexistence guides, and youth participation.",
     whyItMatters:
-      "Lasting change happens when kindness becomes normal—when children and adults alike understand how to care gently for animals, neighbours, and shared environments.",
+      "Lasting change happens when kindness becomes normal, when children and adults alike understand how to care gently for animals, neighbours, and shared environments.",
     howToHelp: [
       "Volunteer for storytelling, photography, or educational content",
       "Invite community awareness sessions to schools or residential groups",

@@ -21,7 +21,7 @@ const STREET_VOICES: VoiceCallout[] = [
     id: "cow-accident",
     speaker: "Street Cow · Highway Injury",
     quote:
-      "“I had an accident. I lost the strength in my legs—please stop, help me.”",
+      "“I had an accident. I lost the strength in my legs. Please stop, help me.”",
     ctaLabel: "Help Injured Cows",
     ctaHref: "/donate?cause=cow-care",
     image: "/images/real-cow-street.jpg",
@@ -31,7 +31,7 @@ const STREET_VOICES: VoiceCallout[] = [
     id: "hungry-dog",
     speaker: "Indie Street Dog · Hunger",
     quote:
-      "“I haven't eaten for days. My stomach hurts—just one bowl of food can save today.”",
+      "“I haven't eaten for days. My stomach hurts. Just one bowl of food can save today.”",
     ctaLabel: "Feed a Hungry Dog",
     ctaHref: "/donate?cause=feeding-strays",
     image: "/images/real-cow-dog-delhi.jpg",
@@ -42,7 +42,7 @@ const STREET_VOICES: VoiceCallout[] = [
     id: "freezing-puppies",
     speaker: "Mother & Puppies · Winter Cold",
     quote:
-      "“My babies are freezing. Two died in the cold—only two are left. Please save them.”",
+      "“My babies are freezing. Two died in the cold, and only two are left. Please save them.”",
     ctaLabel: "Protect Vulnerable Lives",
     ctaHref: "/donate?cause=animal-welfare",
     image: "/images/real-puppy-mother.jpg",
@@ -133,7 +133,7 @@ export function VoicesFromTheStreet() {
                 <p className="mt-3 text-justify text-[15px] leading-[1.7] text-[#5B5263] sm:text-[16px]">
                   Animals and struggling neighbours cannot earn a meal, dial an
                   ambulance, or buy a blanket. True human superiority is shown
-                  not by power—but by compassion. Donate, volunteer, and save a
+                  not by power, but by compassion. Donate, volunteer, and save a
                   life today.
                 </p>
               </div>
@@ -142,7 +142,7 @@ export function VoicesFromTheStreet() {
                   href="/donate"
                   className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#A100E8] px-7 text-[15px] font-bold text-white transition-colors hover:bg-[#7500B8] sm:w-auto lg:w-full xl:w-auto"
                 >
-                  <span>Donate — Show Kindness</span>
+                  <span>Donate & Show Kindness</span>
                   <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link

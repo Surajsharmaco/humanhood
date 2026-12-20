@@ -32,7 +32,7 @@ export function AnimalWelfareSpotlight() {
             </h2>
             <p className="mt-4 text-justify text-[15.5px] leading-[1.7] text-white/75 sm:text-[17px]">
               From Indian street dogs and rescued puppies to community cows,
-              cats, and birds—every animal deserves safety, nourishment, and
+              cats, and birds. Every animal deserves safety, nourishment, and
               gentle care.
             </p>
           </div>

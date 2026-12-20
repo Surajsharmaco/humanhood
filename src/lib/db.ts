@@ -171,7 +171,7 @@ function seedInitialData(db: DatabaseSync): void {
         summary:
           "Demonstration campaign layout illustrating how community feeding routes and earthen water bowl stations can be structured and tracked transparently.",
         story:
-          "This sample campaign page demonstrates how HUMANHOOD presents focused feeding initiatives once active field programmes are verified.\n\nEach feeding initiative pairs wholesome, veterinarian-appropriate meals for street dogs and cats with clean, shaded clay water stations for urban birds and strays—managed by trained local volunteers in calm coordination with residents.\n\nAll numbers shown on this sample card are illustrative placeholders until live campaign figures are verified by the organisation.",
+          "This sample campaign page demonstrates how HUMANHOOD presents focused feeding initiatives once active field programmes are verified.\n\nEach feeding initiative pairs wholesome, veterinarian-appropriate meals for street dogs and cats with clean, shaded clay water stations for urban birds and strays, managed by trained local volunteers in calm coordination with residents.\n\nAll numbers shown on this sample card are illustrative placeholders until live campaign figures are verified by the organisation.",
         image_path: "/images/real-feeding-strays.jpg",
         gallery_json: JSON.stringify([
           "/images/real-feeding-strays.jpg",
@@ -200,7 +200,7 @@ function seedInitialData(db: DatabaseSync): void {
         summary:
           "Demonstration layout for supporting emergency first aid, wound treatment, vaccinations, and safe post-care recovery for injured street animals.",
         story:
-          "Injured street dogs and cats often need urgent, calm intervention—a clinic consultation, clean bandaging, antibiotics, or safe foster rest while they heal.\n\nThis campaign template is designed to track veterinary support needs clearly, pairing each verified case with honest updates and clinic expenditure notes.\n\nAll details on this demonstration entry remain editable in the protected Admin Dashboard.",
+          "Injured street dogs and cats often need urgent, calm intervention: a clinic consultation, clean bandaging, antibiotics, or safe foster rest while they heal.\n\nThis campaign template is designed to track veterinary support needs clearly, pairing each verified case with honest updates and clinic expenditure notes.\n\nAll details on this demonstration entry remain editable in the protected Admin Dashboard.",
         image_path: "/images/real-vet-care.jpg",
         gallery_json: JSON.stringify([
           "/images/real-vet-care.jpg",
@@ -228,7 +228,7 @@ function seedInitialData(db: DatabaseSync): void {
         summary:
           "Demonstration layout for distributing shallow terracotta water bowls and reflective safety collars across warm urban neighbourhoods.",
         story:
-          "During harsh summer heatwaves, clean drinking water becomes life-saving for city sparrows, pigeons, cats, and community dogs.\n\nThis sample campaign shows how seasonal protection drives—such as terracotta sakoras and reflective collars for night road safety—can be shared with supporters.",
+          "During harsh summer heatwaves, clean drinking water becomes life-saving for city sparrows, pigeons, cats, and community dogs.\n\nThis sample campaign shows how seasonal protection drives, such as terracotta sakoras and reflective collars for night road safety, can be shared with supporters.",
         image_path: "/images/real-bird-water.jpg",
         gallery_json: JSON.stringify([
           "/images/real-bird-water.jpg",
@@ -323,12 +323,12 @@ function seedInitialData(db: DatabaseSync): void {
     insertContent.run(
       "about_our_story",
       "Our Story (Editable Placeholder)",
-      "HUMANHOOD began with a simple belief: compassion is not an abstract ideal—it is something we practise daily in our streets, neighbourhoods, and communities. [Replace this placeholder in the Admin Dashboard with verified founder notes and organisational history.]"
+      "HUMANHOOD began with a simple belief: compassion is not an abstract ideal, it is something we practise daily in our streets, neighbourhoods, and communities. [Replace this placeholder in the Admin Dashboard with verified founder notes and organisational history.]"
     );
     insertContent.run(
       "about_why_we_exist",
       "Why HUMANHOOD Exists",
-      "Every day, animals on our streets navigate hunger and injury while vulnerable families navigate silent hardship. HUMANHOOD exists to bridge empathy and practical action—inviting ordinary people to care consistently for every living being around them."
+      "Every day, animals on our streets navigate hunger and injury while vulnerable families navigate silent hardship. HUMANHOOD exists to bridge empathy and practical action, inviting ordinary people to care consistently for every living being around them."
     );
     insertContent.run(
       "impact_transparency_statement",

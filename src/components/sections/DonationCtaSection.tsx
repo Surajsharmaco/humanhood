@@ -23,8 +23,8 @@ export function DonationCtaSection() {
           Be The Kindness They Need.
         </h2>
         <p className="mx-auto mt-5 max-w-2xl text-[18px] leading-relaxed text-white/90">
-          Humanity holds the power to heal what is broken. Your contribution—even
-          ₹100—helps deliver food, urgent veterinary aid, and warmth to lives
+          Humanity holds the power to heal what is broken. Your contribution, even
+          ₹100, helps deliver food, urgent veterinary aid, and warmth to lives
           fighting to survive on our streets.
         </p>
 

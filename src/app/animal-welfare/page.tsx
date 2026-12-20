@@ -154,7 +154,7 @@ export default function AnimalWelfarePage() {
               {[
                 {
                   title: "Keep Fresh Water Outside",
-                  body: "Place a clean earthen or steel water bowl in a shaded corner—especially for dogs, cats, and birds during summer.",
+                  body: "Place a clean earthen or steel water bowl in a shaded corner, especially for dogs, cats, and birds during summer.",
                 },
                 {
                   title: "Check Under Parked Vehicles",

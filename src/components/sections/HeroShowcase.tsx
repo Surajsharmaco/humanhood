@@ -163,7 +163,7 @@ export function HeroShowcase() {
 
         <p className="mx-auto mt-5 max-w-2xl text-[15.5px] leading-[1.7] text-white/85 sm:mt-6 sm:text-[18px]">
           From starving street dogs and injured cows to underprivileged children
-          and unhoused elders—humanity is not just who we are. It is what we
+          and unhoused elders. Humanity is not just who we are. It is what we
           do.
         </p>
 

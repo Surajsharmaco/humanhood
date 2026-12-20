@@ -47,7 +47,7 @@ export function ImpactMetricsSection({
             >
               {verifiedCount > 0
                 ? "Verified figures updated directly from HUMANHOOD field and care logs."
-                : "Every contribution helps create a more compassionate world. We never publish inflated or unverified estimates—impact numbers appear here only once confirmed."}
+                : "Every contribution helps create a more compassionate world. We never publish inflated or unverified estimates; impact numbers appear here only once confirmed."}
             </p>
           </div>
 

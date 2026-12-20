@@ -759,7 +759,7 @@ export function AdminDashboardClient({
                           </span>
                         </div>
                         <p className="mt-0.5 text-xs text-[#746B7B]">
-                          {c.name} ({c.email}) — {c.message.slice(0, 90)}
+                          {c.name} ({c.email}): {c.message.slice(0, 90)}
                         </p>
                       </li>
                     ))}
@@ -897,7 +897,7 @@ export function AdminDashboardClient({
                           </div>
                         </td>
                         <td className="max-w-[220px] py-3 pr-4 text-xs text-[#746B7B]">
-                          {d.message || "—"}
+                          {d.message || "-"}
                         </td>
                         <td className="py-3 pr-4">
                           <span className="rounded-full bg-[#F0E3FF] px-2.5 py-0.5 text-xs font-bold uppercase text-[#7500B8]">
@@ -1057,7 +1057,7 @@ export function AdminDashboardClient({
                           {msg.mobile ? ` · ${msg.mobile}` : ""}
                         </span>
                         <h3 className="mt-1 font-[family-name:var(--font-heading)] text-lg font-bold">
-                          {msg.subject} — {msg.name}
+                          {msg.subject} | {msg.name}
                         </h3>
                         <p className="text-[11px] text-[#746B7B]">{msg.created_at}</p>
                       </div>
